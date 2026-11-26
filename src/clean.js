@@ -130,18 +130,6 @@
         `</a>`
     );
     rail.innerHTML = parts.join('');
-    fitRail(rail);
-  }
-
-  function fitRail(rail) {
-    if (settings.rail !== 'expanded') {
-      html.style.removeProperty('--cx-rail');
-      return;
-    }
-    const labels = [...rail.querySelectorAll('.cx-item span, .cx-post span')];
-    const widest = labels.reduce((max, el) => Math.max(max, el.getBoundingClientRect().width), 0);
-    const width = Math.min(275, Math.max(190, Math.ceil(widest + 62)));
-    html.style.setProperty('--cx-rail', `${width}px`);
   }
 
   function hideRightPanel() {
@@ -205,17 +193,19 @@
     }
   }
 
+  let offsetKey = '';
   function offsetFeed() {
     const main = document.querySelector('main[role="main"]');
     if (!main) return;
-    const left = main.getBoundingClientRect().left;
     const rail = document.querySelector('.cx-rail');
-    const railWidth = rail && rail.getBoundingClientRect().width;
-    const want = window.innerWidth >= 700 && railWidth ? Math.round(railWidth) : 0;
-    if (Math.abs(left - want) <= 2) {
-      main.style.removeProperty('margin-left');
-      return;
-    }
+    const want = window.innerWidth >= 700 && rail ? Math.round(rail.getBoundingClientRect().width) : 0;
+    const key = `${window.innerWidth}|${want}`;
+    if (key === offsetKey) return;
+    offsetKey = key;
+
+    main.style.removeProperty('margin-left');
+    const left = main.getBoundingClientRect().left;
+    if (Math.abs(left - want) <= 2) return;
     main.style.setProperty('margin-left', `${want - left}px`, 'important');
   }
 
@@ -279,7 +269,7 @@
     const rail = document.querySelector('.cx-rail');
     if (rail) rail.remove();
     html.style.removeProperty('--cx-feed-max');
-    html.style.removeProperty('--cx-rail');
+    offsetKey = '';
     const main = document.querySelector('main[role="main"]');
     if (main) main.style.removeProperty('margin-left');
   }
