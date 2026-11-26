@@ -200,7 +200,7 @@
 
     let width = Math.round(header.getBoundingClientRect().width);
 
-    if (settings.feedWidth >= 480 && settings.rightPanel === 'hide') {
+    if (settings.rail === 'expanded' && settings.feedWidth >= 480 && settings.rightPanel === 'hide') {
       const column = document.querySelector('[data-testid="primaryColumn"]');
       if (column) width = Math.max(width, Math.round(column.getBoundingClientRect().left));
     }
