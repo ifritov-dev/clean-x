@@ -195,13 +195,10 @@
 
   function syncRailWidth() {
     const header = document.querySelector('header[role="banner"]');
-    const main = document.querySelector('main[role="main"]');
     const rail = document.querySelector('.cx-rail');
-    if (!header || !main || !rail || window.innerWidth < 700) return;
+    if (!header || !rail || window.innerWidth < 700) return;
 
-    const reserved = Math.round(header.getBoundingClientRect().width);
-    const feedStart = main.getBoundingClientRect().left;
-    const width = Math.min(420, Math.max(reserved, Math.round(feedStart)));
+    const width = Math.round(header.getBoundingClientRect().width);
     if (!width) return;
     if (rail.dataset.width === String(width)) return;
     rail.dataset.width = String(width);
