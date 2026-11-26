@@ -29,6 +29,7 @@ html.cx-on .cx-fill {
 
 /* --- left rail (both modes) -------------------------------------------- */
 html.cx-on .cx-rail {
+  font-family: "TwitterChirp", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   position: fixed;
   top: 0;
   bottom: 0;
@@ -127,8 +128,10 @@ html.cx-on.cx-expanded .cx-rail a {
 
 html.cx-on.cx-expanded .cx-rail a span {
   display: inline;
-  font-size: 20px;
-  font-weight: 400;
+  font-size: 20px !important;
+  font-weight: 400 !important;
+  line-height: 24px;
+  letter-spacing: normal;
   white-space: nowrap;
 }
 
@@ -145,8 +148,8 @@ html.cx-on.cx-expanded .cx-rail .cx-post {
 }
 
 html.cx-on.cx-expanded .cx-rail .cx-post span {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 17px !important;
+  font-weight: 700 !important;
 }
 
 html.cx-on.cx-expanded .cx-rail .cx-avatar {
@@ -167,22 +170,29 @@ html.cx-on.cx-expanded .cx-rail .cx-acct {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
+  max-width: calc(100% - 52px);
   line-height: 1.25;
   overflow: hidden;
 }
 
 html.cx-on.cx-expanded .cx-rail .cx-acct b {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 html.cx-on.cx-expanded .cx-rail .cx-acct i {
-  font-size: 14px;
+  font-size: 14px !important;
   font-style: normal;
   color: rgb(113, 118, 123);
   text-overflow: ellipsis;
   overflow: hidden;
-  max-width: 190px;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 @media (min-width: 700px) {
@@ -209,31 +219,35 @@ html.cx-no-panel [data-testid="sidebarColumn"] * {
   display: none !important;
 }
 
-/* --- feed: only widened when the right panel is gone -------------------- */
-html.cx-no-panel main[role="main"] {
-  max-width: none !important;
-  width: auto !important;
-  flex-grow: 1 !important;
-}
-
-html.cx-no-panel main[role="main"] > div,
-html.cx-no-panel main[role="main"] > div > div,
-html.cx-no-panel main[role="main"] > div > div > div {
+/* --- feed ------------------------------------------------------------- */
+html.cx-on main[role="main"] {
   max-width: none !important;
   justify-content: flex-start !important;
 }
 
+html.cx-on main[role="main"] > div,
+html.cx-on main[role="main"] > div > div,
+html.cx-on main[role="main"] > div > div > div {
+  max-width: none !important;
+  justify-content: flex-start !important;
+}
+
+html.cx-on [data-testid="primaryColumn"] {
+  flex-grow: 1 !important;
+  flex-basis: auto !important;
+  min-width: 0 !important;
+  max-width: var(--cx-feed-max) !important;
+}
+
+/* the width cap only applies when the right panel is out of the way */
+html.cx-with-panel [data-testid="primaryColumn"] {
+  max-width: none !important;
+}
+
 /* capped feed with no right panel: centre the column in the space left */
+html.cx-no-panel.cx-capped main[role="main"],
 html.cx-no-panel.cx-capped main[role="main"] > div,
 html.cx-no-panel.cx-capped main[role="main"] > div > div,
 html.cx-no-panel.cx-capped main[role="main"] > div > div > div {
   justify-content: center !important;
-}
-
-html.cx-no-panel [data-testid="primaryColumn"] {
-  width: 100% !important;
-  max-width: var(--cx-feed-max) !important;
-  min-width: 0 !important;
-  flex-grow: 1 !important;
-  flex-basis: auto !important;
 }

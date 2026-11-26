@@ -130,6 +130,18 @@
         `</a>`
     );
     rail.innerHTML = parts.join('');
+    fitRail(rail);
+  }
+
+  function fitRail(rail) {
+    if (settings.rail !== 'expanded') {
+      html.style.removeProperty('--cx-rail');
+      return;
+    }
+    const labels = [...rail.querySelectorAll('.cx-item span, .cx-post span')];
+    const widest = labels.reduce((max, el) => Math.max(max, el.getBoundingClientRect().width), 0);
+    const width = Math.min(275, Math.max(190, Math.ceil(widest + 62)));
+    html.style.setProperty('--cx-rail', `${width}px`);
   }
 
   function hideRightPanel() {
@@ -193,15 +205,13 @@
     }
   }
 
-  function railWidth() {
-    return settings.rail === 'expanded' ? 275 : 88;
-  }
-
   function offsetFeed() {
     const main = document.querySelector('main[role="main"]');
     if (!main) return;
     const left = main.getBoundingClientRect().left;
-    const want = window.innerWidth >= 700 ? railWidth() : 0;
+    const rail = document.querySelector('.cx-rail');
+    const railWidth = rail && rail.getBoundingClientRect().width;
+    const want = window.innerWidth >= 700 && railWidth ? Math.round(railWidth) : 0;
     if (Math.abs(left - want) <= 2) {
       main.style.removeProperty('margin-left');
       return;
@@ -261,7 +271,7 @@
       columnObserver.ro.disconnect();
       columnObserver = null;
     }
-    for (const cls of ['cx-railed', 'cx-collapsed', 'cx-expanded', 'cx-no-panel', 'cx-capped']) html.classList.remove(cls);
+    for (const cls of ['cx-railed', 'cx-collapsed', 'cx-expanded', 'cx-no-panel', 'cx-with-panel', 'cx-capped']) html.classList.remove(cls);
     clear('cx-hide');
     clear('cx-gone');
     clear('cx-wide');
@@ -269,6 +279,7 @@
     const rail = document.querySelector('.cx-rail');
     if (rail) rail.remove();
     html.style.removeProperty('--cx-feed-max');
+    html.style.removeProperty('--cx-rail');
     const main = document.querySelector('main[role="main"]');
     if (main) main.style.removeProperty('margin-left');
   }
@@ -286,6 +297,7 @@
     html.classList.toggle('cx-collapsed', settings.rail === 'collapsed');
     html.classList.toggle('cx-expanded', settings.rail === 'expanded');
     html.classList.toggle('cx-no-panel', hidden);
+    html.classList.toggle('cx-with-panel', !hidden);
 
     const capped = settings.feedWidth >= 480;
     html.classList.toggle('cx-capped', capped);

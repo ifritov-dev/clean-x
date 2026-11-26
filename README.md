@@ -29,9 +29,9 @@ Everything lives in the popup and applies live, no reload:
 | Setting | Values | What it does |
 | --- | --- | --- |
 | Enabled | on / off | Off restores X exactly as it ships. |
-| Left sidebar | Collapsed / Expanded | Collapsed is an 88px icon rail. Expanded is the same rail at 275px with labels and a full-width Post button. |
-| Right sidebar | Hide / Show | Hide removes the trending/search panel and lets the feed take its space. Show keeps X's panel, and the feed is then left exactly as X lays it out. |
-| Feed width | Full / Compact | Full uses all remaining width. Compact caps the feed at 1000px and centres it. Only applies with the right panel hidden. |
+| Left sidebar | Collapsed / Expanded | Collapsed is an 88px icon rail. Expanded shows labels next to the icons and sizes itself to the longest label, between 190 and 275px. |
+| Right sidebar | Hide / Show | Hide removes the trending/search panel and hands its space to the feed. Show keeps X's panel and the feed fills the space between rail and panel. |
+| Feed width | Full / Compact | Full uses all remaining width. Compact caps the feed at 1000px and centres it. Ignored while the right panel is shown. |
 | Buttons | checkboxes | Home, Search, Notifications, Follow, Messages, Calls, Grok, History, Premium, Profile, Post. Unchecked buttons disappear from the rail. |
 
 The rail is the extension's own DOM in both modes. X's header stays in the page as a spacer of the same width so the feed starts exactly where the rail ends. That avoids X's own sidebar entirely, which is why nothing shifts when buttons are removed.
@@ -47,6 +47,8 @@ html.cx-on.cx-expanded {
 }
 ```
 
+In expanded mode `--cx-rail` is set at runtime from the measured label width, floored at 190px and capped at 275px.
+
 The rail's contents are built in `ensureRail()` in `src/clean.js` if you want to add or drop icons. Icon path data lives in `src/icons.js` and was copied from X's own markup, so the glyphs match exactly.
 
 ## How it survives X's redeploys
@@ -54,6 +56,7 @@ The rail's contents are built in `ensureRail()` in `src/clean.js` if you want to
 X ships hashed CSS class names that change constantly, so nothing here keys off them.
 
 - The right panel is removed structurally: the `sidebarColumn` node plus any wrapper around it that does not contain the feed, plus every sibling of the feed's ancestor chain. It works regardless of ids.
+- X's `main` is itself a centred flex row, which leaves dead space either side of the feed; it is pinned to `flex-start` and the feed column is grown to fill what is free.
 - The feed is widened by measuring: any block inside `primaryColumn` that is narrower than the column and at least 480px gets `max-width: none; width: 100%`, re-checked on a `ResizeObserver`.
 - A `MutationObserver` re-applies after X re-renders on client-side navigation.
 - The rail is the extension's own DOM, so X's layout changes cannot break it.
