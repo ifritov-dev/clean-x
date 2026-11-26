@@ -199,6 +199,15 @@ html.cx-on.cx-expanded .cx-rail .cx-acct i {
     flex-basis: var(--cx-rail) !important;
   }
 
+  /* compact feed: reserve only the collapsed width so the feed keeps its
+     centring, and let the rail overlay the margin instead of pushing it */
+  html.cx-on.cx-railed.cx-capped.cx-no-panel header[role="banner"] {
+    width: 88px !important;
+    min-width: 88px !important;
+    max-width: 88px !important;
+    flex-basis: 88px !important;
+  }
+
   /* hide every piece of X's own sidebar, not just its first child */
   html.cx-on.cx-railed header[role="banner"] > *,
   html.cx-on.cx-railed [data-testid="SideNav_NewTweet_Button"],

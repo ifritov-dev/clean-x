@@ -198,8 +198,14 @@
     const rail = document.querySelector('.cx-rail');
     if (!header || !rail || window.innerWidth < 700) return;
 
-    const width = Math.round(header.getBoundingClientRect().width);
-    if (!width) return;
+    let width = Math.round(header.getBoundingClientRect().width);
+
+    if (settings.feedWidth >= 480 && settings.rightPanel === 'hide') {
+      const column = document.querySelector('[data-testid="primaryColumn"]');
+      if (column) width = Math.max(width, Math.round(column.getBoundingClientRect().left));
+    }
+
+    width = Math.min(340, Math.max(88, width));
     if (rail.dataset.width === String(width)) return;
     rail.dataset.width = String(width);
     rail.style.setProperty('width', `${width}px`, 'important');
@@ -209,8 +215,8 @@
   function offsetFeed() {
     const main = document.querySelector('main[role="main"]');
     if (!main) return;
-    const rail = document.querySelector('.cx-rail');
-    const want = window.innerWidth >= 700 && rail ? Math.round(rail.getBoundingClientRect().width) : 0;
+    const header = document.querySelector('header[role="banner"]');
+    const want = window.innerWidth >= 700 && header ? Math.round(header.getBoundingClientRect().width) : 0;
     const key = `${window.innerWidth}|${want}`;
     if (key === offsetKey) return;
     offsetKey = key;
