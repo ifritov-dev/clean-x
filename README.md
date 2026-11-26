@@ -41,13 +41,15 @@ The rail widths are CSS variables at the top of `src/clean.css`:
 ```css
 html.cx-on {
   --cx-rail: 88px;
+  --cx-spacer: 88px;
 }
 html.cx-on.cx-expanded {
   --cx-rail: 275px;
+  --cx-spacer: 275px;
 }
 ```
 
-In expanded mode `--cx-rail` is set at runtime from the measured label width, floored at 190px and capped at 275px.
+`--cx-rail` sizes the rail itself. `--cx-spacer` is how much room X's own layout reserves for it, and the script sets both at runtime: in Compact the spacer drops to 88px and an expanded rail widens over the centred feed's margin instead of pushing the feed aside.
 
 The rail's contents are built in `ensureRail()` in `src/clean.js` if you want to add or drop icons. Icon path data lives in `src/icons.js` and was copied from X's own markup, so the glyphs match exactly.
 
@@ -55,12 +57,22 @@ The rail's contents are built in `ensureRail()` in `src/clean.js` if you want to
 
 X ships hashed CSS class names that change constantly, so nothing here keys off them.
 
-- The right panel is removed structurally: the `sidebarColumn` node plus any wrapper around it that does not contain the feed, plus every sibling of the feed's ancestor chain. It works regardless of ids.
-- X's `main` is itself a centred flex row, which leaves dead space either side of the feed; it is pinned to `flex-start` and the feed column is grown to fill what is free.
-- The feed is widened by measuring: any block inside `primaryColumn` that is narrower than the column and at least 480px gets `max-width: none; width: 100%`, re-checked on a `ResizeObserver`.
-- A `MutationObserver` re-applies after X re-renders on client-side navigation.
-- The rail is the extension's own DOM, so X's layout changes cannot break it.
+- The right panel is removed structurally: the `sidebarColumn` node, its direct wrapper, and the siblings of the feed inside the app row. The walk stops there, so page chrome outside that row is never touched.
+- X's `main` is itself a centred flex row, which leaves dead space either side of the feed; it is pinned to `flex-start` and the feed column grows to fill what is free.
+- The timeline is widened by clearing constraints on its own wrappers, within four levels of `primaryColumn`. Anything inside a post is skipped, so quoted cards, polls and media keep their intended width.
+- One layout pass runs 150ms after DOM changes settle, and immediately on a settings change or a resize, so a busy timeline never triggers it per frame.
+- The rail is the extension's own DOM at `z-index: 0`, under X's dialogs and drawers, and it fades out while a dialog is open.
+- Settings live in `chrome.storage.local` only. Nothing is mirrored into the page's `localStorage`, which x.com can read and write.
+
+## Tests
+
+```bash
+npm install
+npm test
+```
+
+`test/run.mjs` loads the extension into Playwright's Chromium and drives the popup against two fixtures: one with the right panel nested inside `main`, one with it beside `main`, which are the two shapes X has shipped. It covers every rail and panel combination at 1440px, feed widths and overflow, button toggling, the Compact overlay, stacking under a page overlay, dialogs, post-internal widths, and that disabling restores X untouched.
 
 ## Notes
 
-No build step, no dependencies, no background script.
+No build step and no runtime dependencies. `playwright` is a dev dependency for the test suite only.

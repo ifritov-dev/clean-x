@@ -1,0 +1,214 @@
+import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const VW = 1440;
+const PANEL_WIDTH = 350;
+const FIXTURES = ['fixture.html', 'fixture-panel-outside.html'];
+
+function extensionId(root) {
+  const hash = createHash('sha256').update(root).digest('hex').slice(0, 32);
+  return [...hash].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+}
+
+const EXT_ID = extensionId(ROOT);
+const PROFILE = path.join(os.tmpdir(), `clean-x-test-${process.pid}`);
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+};
+
+fs.rmSync(PROFILE, { recursive: true, force: true });
+const ctx = await chromium.launchPersistentContext(PROFILE, {
+  headless: true,
+  channel: 'chromium',
+  viewport: { width: VW, height: 900 },
+  args: [`--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`],
+});
+
+const popup = await ctx.newPage();
+await popup.goto(`chrome-extension://${EXT_ID}/popup.html`);
+await popup.evaluate(() => chrome.storage.local.clear());
+
+const page = await ctx.newPage();
+const pageErrors = [];
+page.on('pageerror', (e) => pageErrors.push(String(e)));
+
+const measure = () =>
+  page.evaluate(() => {
+    const rect = (selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const box = el.getBoundingClientRect();
+      return { left: Math.round(box.left), width: Math.round(box.width), shown: getComputedStyle(el).display !== 'none' };
+    };
+    const span = document.querySelector('.cx-rail .cx-item span');
+    return {
+      vw: window.innerWidth,
+      rail: rect('.cx-rail'),
+      feed: rect('[data-testid="primaryColumn"]'),
+      panel: rect('[data-testid="sidebarColumn"]'),
+      media: rect('.tw-media'),
+      spacer: getComputedStyle(document.documentElement).getPropertyValue('--cx-spacer').trim(),
+      items: [...document.querySelectorAll('.cx-rail .cx-item')].map((a) => a.getAttribute('href')),
+      labelDisplay: span ? getComputedStyle(span).display : null,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      classes: document.documentElement.className,
+    };
+  });
+
+const open = async (fixture) => {
+  await page.goto(`https://x.com/${fixture}`);
+  await page.waitForTimeout(600);
+};
+const setRadio = async (id) => {
+  await popup.click(`label[for="${id}"]`);
+  await page.waitForTimeout(450);
+};
+const setCheck = async (key, on) => {
+  const selector = `input[data-nav="${key}"]`;
+  if (on) await popup.check(selector);
+  else await popup.uncheck(selector);
+  await page.waitForTimeout(450);
+};
+
+for (const fixture of FIXTURES) {
+  const html = fs.readFileSync(path.join(ROOT, 'test', fixture), 'utf8');
+  await ctx.route(`https://x.com/${fixture}`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: html }));
+
+  for (const [rail, panel, spacer, panelShown] of [
+    ['collapsed', 'hide', 88, false],
+    ['collapsed', 'show', 88, true],
+    ['expanded', 'hide', 275, false],
+    ['expanded', 'show', 275, true],
+  ]) {
+    await popup.click(`label[for="rail-${rail}"]`);
+    await popup.click(`label[for="right-${panel}"]`);
+    await popup.click('label[for="w-full"]');
+    await open(fixture);
+    const m = await measure();
+    const expected = VW - spacer - (panelShown ? PANEL_WIDTH : 0);
+    check(
+      `${fixture} ${rail}/${panel}: feed ${expected}px, no overflow`,
+      Math.abs(m.feed.width - expected) <= 2 && m.overflow === 0 && m.panel.shown === panelShown,
+      `feed=${m.feed.width} spacer=${m.spacer}`
+    );
+  }
+}
+
+await page.goto(`https://x.com/${FIXTURES[0]}`);
+await page.waitForTimeout(600);
+
+await popup.click('label[for="rail-collapsed"]');
+await popup.click('label[for="right-hide"]');
+await popup.click('label[for="w-full"]');
+await open(FIXTURES[0]);
+const base = await measure();
+
+check('default rail is 88px with home, search and profile', base.rail.width === 88 && JSON.stringify(base.items) === JSON.stringify(['/home', '/explore', '/daniel']));
+check('collapsed hides labels', base.labelDisplay === 'none');
+const nativeNavVisible = await page.evaluate(() => !!document.querySelector('header[role="banner"] nav a')?.getClientRects().length);
+check('native sidebar is out of the layout', nativeNavVisible === false);
+check('post and avatar render', await page.evaluate(() => !!document.querySelector('.cx-rail .cx-post') && !!document.querySelector('.cx-rail .cx-avatar img')));
+check('rail links carry titles', (await page.getAttribute('.cx-rail .cx-item', 'title')) === 'Home');
+
+await setCheck('notifications', true);
+const withNotifications = await measure();
+check('notification button appears when enabled', withNotifications.items.includes('/notifications'));
+await setCheck('home', false);
+const withoutHome = await measure();
+check('home button disappears when unchecked', !withoutHome.items.includes('/home'));
+await setCheck('home', true);
+await setCheck('notifications', false);
+
+await setRadio('rail-expanded');
+const expanded = await measure();
+check('expanded shows labels and a 275px rail', expanded.rail.width === 275 && expanded.labelDisplay !== 'none');
+
+await setRadio('w-compact');
+const expandedCompact = await measure();
+check(
+  'expanded compact: rail ends where the feed starts',
+  expandedCompact.feed.width === 1000 && expandedCompact.rail.width === expandedCompact.feed.left,
+  `rail=${expandedCompact.rail.width} feed=${expandedCompact.feed.left}`
+);
+
+await setRadio('rail-collapsed');
+const compact = await measure();
+check('collapsed compact keeps an 88px rail', compact.rail.width === 88 && compact.feed.width === 1000);
+await setRadio('w-full');
+
+const scrim = await page.evaluate(() => {
+  const layers = document.getElementById('layers');
+  layers.style.pointerEvents = 'auto';
+  layers.style.zIndex = '1';
+  const cover = document.createElement('div');
+  cover.id = 'audit-scrim';
+  cover.style.cssText = 'position:fixed;inset:0;z-index:5;pointer-events:auto;background:rgba(0,0,0,.6)';
+  layers.appendChild(cover);
+  const hit = document.elementFromPoint(45, 400);
+  return { overRail: hit ? hit.id || hit.tagName : null, railZ: getComputedStyle(document.querySelector('.cx-rail')).zIndex };
+});
+check('rail sits behind page overlays', scrim.overRail === 'audit-scrim', `hit=${scrim.overRail} z=${scrim.railZ}`);
+check('rail hides while a dialog is open', await page.evaluate(async () => {
+  const dialog = document.createElement('div');
+  dialog.setAttribute('role', 'dialog');
+  document.body.appendChild(dialog);
+  await new Promise((r) => setTimeout(r, 50));
+  const opacity = getComputedStyle(document.querySelector('.cx-rail')).opacity;
+  dialog.remove();
+  document.getElementById('audit-scrim')?.remove();
+  return opacity === '0';
+}));
+
+const widen = await page.evaluate(async () => {
+  const body = document.querySelector('.tw-body');
+  const card = document.createElement('div');
+  card.style.cssText = 'width:600px;height:60px;background:#222;border-radius:16px';
+  body.appendChild(card);
+  await new Promise((r) => setTimeout(r, 400));
+  return {
+    cardWidth: Math.round(card.getBoundingClientRect().width),
+    cardWidened: card.classList.contains('cx-wide'),
+    timelineWidth: Math.round(document.querySelector('.timeline').getBoundingClientRect().width),
+    feedWidth: Math.round(document.querySelector('[data-testid="primaryColumn"]').getBoundingClientRect().width),
+  };
+});
+check('posts keep their own block widths', widen.cardWidth === 600 && widen.cardWidened === false, `card=${widen.cardWidth}`);
+check('timeline wrapper still fills the feed', widen.timelineWidth > widen.feedWidth * 0.9, `timeline=${widen.timelineWidth} feed=${widen.feedWidth}`);
+
+await popup.uncheck('#enabled');
+await page.waitForTimeout(500);
+const disabled = await page.evaluate(() => ({
+  classes: document.documentElement.className,
+  rail: !!document.querySelector('.cx-rail'),
+  header: Math.round(document.querySelector('header[role="banner"]').getBoundingClientRect().width),
+  panel: !!document.querySelector('[data-testid="sidebarColumn"]')?.getClientRects().length,
+  feed: Math.round(document.querySelector('[data-testid="primaryColumn"]').getBoundingClientRect().width),
+  leftovers: document.querySelectorAll('.cx-hide, .cx-gone, .cx-wide, .cx-fill').length,
+  margin: document.querySelector('main[role="main"]').style.marginLeft,
+}));
+check(
+  'disable restores X exactly',
+  disabled.classes === '' && !disabled.rail && disabled.header === 275 && disabled.panel && disabled.feed === 600 && disabled.leftovers === 0 && !disabled.margin,
+  JSON.stringify(disabled)
+);
+await popup.check('#enabled');
+await page.waitForTimeout(400);
+
+const popupSize = await popup.evaluate(() => ({
+  width: Math.round(document.body.getBoundingClientRect().width),
+  height: Math.round(document.body.getBoundingClientRect().height),
+}));
+check('popup fits under 600px', popupSize.height <= 600 && popupSize.width === 320, JSON.stringify(popupSize));
+check('no page errors', pageErrors.length === 0, pageErrors.join('; '));
+
+const failed = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} checks passed`);
+await ctx.close();
+process.exit(failed ? 1 : 0);
