@@ -5,6 +5,10 @@ html.cx-on {
   --cx-feed-max: none;
 }
 
+html.cx-on.cx-expanded {
+  --cx-rail: 275px;
+}
+
 html.cx-on .cx-hide,
 html.cx-on .cx-gone {
   display: none !important;
@@ -23,13 +27,7 @@ html.cx-on .cx-fill {
   flex-grow: 1 !important;
 }
 
-/* --- right panel ------------------------------------------------------- */
-html.cx-right-hidden [data-testid="sidebarColumn"],
-html.cx-right-hidden [data-testid="sidebarColumn"] * {
-  display: none !important;
-}
-
-/* --- own icon rail (collapsed mode) ------------------------------------ */
+/* --- left rail (both modes) -------------------------------------------- */
 html.cx-on .cx-rail {
   position: fixed;
   top: 0;
@@ -40,9 +38,16 @@ html.cx-on .cx-rail {
   display: none;
   flex-direction: column;
   align-items: center;
-  padding: 6px 0 12px;
   gap: 2px;
+  padding: 6px 0 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
   color: inherit;
+  scrollbar-width: none;
+}
+
+html.cx-on .cx-rail::-webkit-scrollbar {
+  display: none;
 }
 
 html.cx-on .cx-rail a {
@@ -51,6 +56,7 @@ html.cx-on .cx-rail a {
   justify-content: center;
   width: 50px;
   height: 50px;
+  flex: 0 0 auto;
   border-radius: 9999px;
   color: inherit;
   text-decoration: none;
@@ -64,6 +70,11 @@ html.cx-on .cx-rail svg {
   width: 26px;
   height: 26px;
   fill: currentColor;
+  flex: 0 0 auto;
+}
+
+html.cx-on .cx-rail a span {
+  display: none;
 }
 
 html.cx-on .cx-rail .cx-logo {
@@ -100,46 +111,126 @@ html.cx-on .cx-rail .cx-avatar img {
   object-fit: cover;
 }
 
+/* expanded rail: labels, full-width rows */
+html.cx-on.cx-expanded .cx-rail {
+  align-items: stretch;
+  padding: 0 8px 12px;
+  gap: 0;
+}
+
+html.cx-on.cx-expanded .cx-rail a {
+  width: auto;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 0 12px;
+}
+
+html.cx-on.cx-expanded .cx-rail a span {
+  display: inline;
+  font-size: 20px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-logo {
+  width: 44px;
+  margin: 4px 0 12px 4px;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-post {
+  width: 100%;
+  height: 50px;
+  margin: 10px 0 4px;
+  gap: 0;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-post span {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-avatar {
+  width: 100%;
+  height: 60px;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-top: auto;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-avatar img {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-acct {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-acct b {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-acct i {
+  font-size: 14px;
+  font-style: normal;
+  color: rgb(113, 118, 123);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 190px;
+}
+
 @media (min-width: 700px) {
-  html.cx-on.cx-collapsed .cx-rail {
+  html.cx-on.cx-railed .cx-rail {
     display: flex;
   }
 
-  /* X keeps its header in the layout; collapsed mode only needs it as a spacer. */
-  html.cx-on.cx-collapsed header[role="banner"] {
+  /* X's own header stays in the layout only as a spacer behind our rail. */
+  html.cx-on.cx-railed header[role="banner"] {
     width: var(--cx-rail) !important;
     min-width: var(--cx-rail) !important;
     max-width: var(--cx-rail) !important;
     flex-basis: var(--cx-rail) !important;
   }
 
-  html.cx-on.cx-collapsed header[role="banner"] > div {
+  html.cx-on.cx-railed header[role="banner"] > div {
     display: none !important;
   }
 }
 
-/* --- feed -------------------------------------------------------------- */
-html.cx-on main[role="main"] {
+/* --- right panel ------------------------------------------------------- */
+html.cx-no-panel [data-testid="sidebarColumn"],
+html.cx-no-panel [data-testid="sidebarColumn"] * {
+  display: none !important;
+}
+
+/* --- feed: only widened when the right panel is gone -------------------- */
+html.cx-no-panel main[role="main"] {
   max-width: none !important;
   width: auto !important;
   flex-grow: 1 !important;
 }
 
-html.cx-on main[role="main"] > div,
-html.cx-on main[role="main"] > div > div,
-html.cx-on main[role="main"] > div > div > div {
+html.cx-no-panel main[role="main"] > div,
+html.cx-no-panel main[role="main"] > div > div,
+html.cx-no-panel main[role="main"] > div > div > div {
   max-width: none !important;
   justify-content: flex-start !important;
 }
 
-/* full-screen feed with a width cap: centre the column in the space left */
-html.cx-on.cx-capped.cx-right-hidden main[role="main"] > div,
-html.cx-on.cx-capped.cx-right-hidden main[role="main"] > div > div,
-html.cx-on.cx-capped.cx-right-hidden main[role="main"] > div > div > div {
+/* capped feed with no right panel: centre the column in the space left */
+html.cx-no-panel.cx-capped main[role="main"] > div,
+html.cx-no-panel.cx-capped main[role="main"] > div > div,
+html.cx-no-panel.cx-capped main[role="main"] > div > div > div {
   justify-content: center !important;
 }
 
-html.cx-on [data-testid="primaryColumn"] {
+html.cx-no-panel [data-testid="primaryColumn"] {
   width: 100% !important;
   max-width: var(--cx-feed-max) !important;
   min-width: 0 !important;
