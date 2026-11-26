@@ -22,11 +22,21 @@ The toolbar icon opens a popup styled like X: an on/off switch and a Full/Compac
 
 Search lives on the magnifier once the right panel is gone. Notifications, chat, calls, Grok, history, Premium and the More menu are gone from the rail by request; navigate to them by URL if you need them.
 
-## Feed width
+## Settings
 
-The popup's **Feed width** picker has two values: **Full** (feed uses all the space right of the rail) and **Compact** (capped at 1000px and centred). The choice is stored per browser, not per tab, and applies live without a reload.
+Everything lives in the popup and applies live, no reload:
 
-The rail width is a CSS variable at the top of `src/clean.css`:
+| Setting | Values | What it does |
+| --- | --- | --- |
+| Enabled | on / off | Off restores X exactly as it ships. |
+| Left sidebar | Collapsed / Expanded | Collapsed is the extension's 88px icon rail. Expanded shows X's own 275px sidebar with labels, trimmed to the buttons you allow. |
+| Right sidebar | Hide / Show | Hide removes the trending/search panel and lets the feed take its space. Show keeps X's panel. |
+| Feed width | Full / Compact | Full uses all remaining width. Compact caps the feed at 1000px and centres it. |
+| Buttons | checkboxes | Home, Search, Notifications, Messages, Grok, Post, Profile. Unchecked buttons disappear from whichever sidebar mode is active. |
+
+Expanded mode uses X's own sidebar, so below roughly 1265px of window width X itself drops the labels and shows icons only. That's X's behaviour, not a bug.
+
+The collapsed rail's width is a CSS variable at the top of `src/clean.css`:
 
 ```css
 html.cx-on {

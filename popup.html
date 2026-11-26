@@ -12,7 +12,6 @@
         --surface: #f7f9f9;
         --accent: #1d9bf0;
         --track: #cfd9de;
-        --knob: #ffffff;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -22,14 +21,13 @@
           --line: #2f3336;
           --surface: #16181c;
           --track: #536471;
-          --knob: #ffffff;
         }
       }
       * {
         box-sizing: border-box;
       }
       body {
-        width: 300px;
+        width: 320px;
         margin: 0;
         padding: 14px 16px 16px;
         background: var(--bg);
@@ -41,14 +39,13 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        padding-bottom: 14px;
+        padding-bottom: 12px;
         border-bottom: 1px solid var(--line);
       }
       .head svg {
         width: 22px;
         height: 22px;
         fill: var(--fg);
-        flex: 0 0 auto;
       }
       .head h1 {
         margin: 0;
@@ -56,22 +53,30 @@
         font-weight: 800;
         letter-spacing: -0.2px;
       }
+      section {
+        padding: 11px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      section:last-of-type {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+        letter-spacing: 0.2px;
+      }
       .row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 13px 0;
       }
-      .row + .row {
-        border-top: 1px solid var(--line);
-      }
-      .row span.name {
+      .name {
         font-size: 15px;
         font-weight: 600;
-      }
-      .stack {
-        align-items: center;
       }
 
       /* switch */
@@ -95,7 +100,7 @@
         width: 18px;
         height: 18px;
         border-radius: 50%;
-        background: var(--knob);
+        background: #ffffff;
         transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
       }
       .switch:checked {
@@ -105,7 +110,7 @@
         transform: translateX(18px);
       }
 
-      /* segmented control */
+      /* segmented */
       .seg {
         display: flex;
         padding: 3px;
@@ -119,7 +124,9 @@
         pointer-events: none;
       }
       .seg label {
-        padding: 6px 14px;
+        flex: 1;
+        text-align: center;
+        padding: 6px 10px;
         border-radius: 9999px;
         font-size: 13px;
         font-weight: 700;
@@ -135,8 +142,57 @@
         background: var(--accent);
         color: #ffffff;
       }
-      .seg input:focus-visible + label,
-      .switch:focus-visible {
+
+      /* nav checkboxes */
+      .checks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 8px;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 5px 6px;
+        margin: -5px -6px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .check:hover {
+        background: color-mix(in srgb, var(--fg) 6%, transparent);
+      }
+      .check input {
+        appearance: none;
+        position: relative;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        border: 1.5px solid var(--track);
+        border-radius: 4px;
+        cursor: pointer;
+        flex: 0 0 auto;
+        transition: background 0.12s ease, border-color 0.12s ease;
+      }
+      .check input:checked {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .check input:checked::after {
+        content: "";
+        position: absolute;
+        left: 5px;
+        top: 1.5px;
+        width: 4px;
+        height: 9px;
+        border: solid #ffffff;
+        border-width: 0 2px 2px 0;
+        transform: rotate(43deg);
+      }
+      .switch:focus-visible,
+      .check input:focus-visible,
+      .seg input:focus-visible + label {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
@@ -150,20 +206,55 @@
       <h1>Clean X</h1>
     </div>
 
-    <div class="row">
-      <span class="name">Enabled</span>
-      <input class="switch" id="enabled" type="checkbox" checked />
-    </div>
+    <section>
+      <div class="row">
+        <span class="name">Enabled</span>
+        <input class="switch" id="enabled" type="checkbox" />
+      </div>
+    </section>
 
-    <div class="row stack">
-      <span class="name">Feed width</span>
+    <section>
+      <h2>Left sidebar</h2>
       <div class="seg">
-        <input type="radio" name="feedMax" id="w-full" value="0" checked />
+        <input type="radio" name="rail" id="rail-collapsed" value="collapsed" />
+        <label for="rail-collapsed">Collapsed</label>
+        <input type="radio" name="rail" id="rail-expanded" value="expanded" />
+        <label for="rail-expanded">Expanded</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Right sidebar</h2>
+      <div class="seg">
+        <input type="radio" name="rightPanel" id="right-hide" value="hide" />
+        <label for="right-hide">Hide</label>
+        <input type="radio" name="rightPanel" id="right-show" value="show" />
+        <label for="right-show">Show</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Feed width</h2>
+      <div class="seg">
+        <input type="radio" name="feedWidth" id="w-full" value="0" />
         <label for="w-full">Full</label>
-        <input type="radio" name="feedMax" id="w-compact" value="1000" />
+        <input type="radio" name="feedWidth" id="w-compact" value="1000" />
         <label for="w-compact">Compact</label>
       </div>
-    </div>
+    </section>
+
+    <section>
+      <h2>Buttons</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-nav="home" />Home</label>
+        <label class="check"><input type="checkbox" data-nav="explore" />Search</label>
+        <label class="check"><input type="checkbox" data-nav="notifications" />Notifications</label>
+        <label class="check"><input type="checkbox" data-nav="messages" />Messages</label>
+        <label class="check"><input type="checkbox" data-nav="grok" />Grok</label>
+        <label class="check"><input type="checkbox" data-nav="post" />Post</label>
+        <label class="check"><input type="checkbox" data-nav="profile" />Profile</label>
+      </div>
+    </section>
 
     <script src="popup.js"></script>
   </body>

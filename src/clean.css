@@ -5,7 +5,8 @@ html.cx-on {
   --cx-feed-max: none;
 }
 
-html.cx-on .cx-hide {
+html.cx-on .cx-hide,
+html.cx-on .cx-gone {
   display: none !important;
 }
 
@@ -23,12 +24,12 @@ html.cx-on .cx-fill {
 }
 
 /* --- right panel ------------------------------------------------------- */
-html.cx-on [data-testid="sidebarColumn"],
-html.cx-on [data-testid="sidebarColumn"] * {
+html.cx-right-hidden [data-testid="sidebarColumn"],
+html.cx-right-hidden [data-testid="sidebarColumn"] * {
   display: none !important;
 }
 
-/* --- own icon rail ----------------------------------------------------- */
+/* --- own icon rail (collapsed mode) ------------------------------------ */
 html.cx-on .cx-rail {
   position: fixed;
   top: 0;
@@ -100,19 +101,19 @@ html.cx-on .cx-rail .cx-avatar img {
 }
 
 @media (min-width: 700px) {
-  html.cx-on .cx-rail {
+  html.cx-on.cx-collapsed .cx-rail {
     display: flex;
   }
 
-  /* X keeps its header in the layout; we only need it as an 88px spacer. */
-  html.cx-on header[role="banner"] {
+  /* X keeps its header in the layout; collapsed mode only needs it as a spacer. */
+  html.cx-on.cx-collapsed header[role="banner"] {
     width: var(--cx-rail) !important;
     min-width: var(--cx-rail) !important;
     max-width: var(--cx-rail) !important;
     flex-basis: var(--cx-rail) !important;
   }
 
-  html.cx-on header[role="banner"] > div {
+  html.cx-on.cx-collapsed header[role="banner"] > div {
     display: none !important;
   }
 }
@@ -131,10 +132,10 @@ html.cx-on main[role="main"] > div > div > div {
   justify-content: flex-start !important;
 }
 
-/* capped feed: center the column in the space left of the rail */
-html.cx-on.cx-capped main[role="main"] > div,
-html.cx-on.cx-capped main[role="main"] > div > div,
-html.cx-on.cx-capped main[role="main"] > div > div > div {
+/* full-screen feed with a width cap: centre the column in the space left */
+html.cx-on.cx-capped.cx-right-hidden main[role="main"] > div,
+html.cx-on.cx-capped.cx-right-hidden main[role="main"] > div > div,
+html.cx-on.cx-capped.cx-right-hidden main[role="main"] > div > div > div {
   justify-content: center !important;
 }
 
