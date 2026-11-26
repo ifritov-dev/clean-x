@@ -211,7 +211,11 @@ html.cx-on.cx-expanded .cx-rail .cx-acct i {
     flex-basis: var(--cx-rail) !important;
   }
 
-  html.cx-on.cx-railed header[role="banner"] > div {
+  /* hide every piece of X's own sidebar, not just its first child */
+  html.cx-on.cx-railed header[role="banner"] > *,
+  html.cx-on.cx-railed [data-testid="SideNav_NewTweet_Button"],
+  html.cx-on.cx-railed [data-testid="SideNav_AccountSwitcher_Button"],
+  html.cx-on.cx-railed [data-testid="AppTabBar_More_Menu"] {
     display: none !important;
   }
 }
