@@ -18,7 +18,7 @@ The toolbar icon opens a popup styled like X: an on/off switch and a Full/Compac
 - **Right panel removed**: search box, Subscribe to Premium, Today's News, What's happening, footer.
 - **Left rail replaced** by the extension's own rail: X logo, the buttons you enable, a Post button, and your account at the bottom. X's stock header stays in the layout as an empty spacer of the same width so the feed starts where the rail ends.
 - **Feed** fills everything left over, and X's inner timeline column is stretched to match so the posts actually use the width.
-- **Floating corner buttons** (Grok, messages) removed. They're found by hitting the bottom-right corner of the viewport with `elementFromPoint` and walking to the fixed wrapper, so no test id is needed.
+- **Floating corner buttons** (Grok, messages) hidden by their `aria-label` and `data-testid`, only outside posts. Nothing else on the page is matched by shape, so an unrelated widget in a corner stays visible.
 
 Search lives on the magnifier once the right panel is gone. Everything else on the rail is opt-in from the popup.
 
@@ -31,7 +31,7 @@ Everything lives in the popup and applies live, no reload:
 | Enabled | on / off | Off restores X exactly as it ships. |
 | Left sidebar | Collapsed / Expanded | Collapsed is an 88px icon rail. Expanded shows labels next to the icons and sizes itself to the longest label, between 190 and 275px. |
 | Right sidebar | Hide / Show | Hide removes the trending/search panel and hands its space to the feed. Show keeps X's panel and the feed fills the space between rail and panel. |
-| Feed width | Full / Compact | Full uses all remaining width. Compact caps the feed at 1000px and centres it. Ignored while the right panel is shown. |
+| Feed width | Full / Compact | Full uses all remaining width. Compact caps the feed at 1000px and centres it. The cap holds with the right panel hidden or shown; the panel keeps its 350px and the feed takes what is left, up to 1000px. |
 | Buttons | checkboxes | Home, Search, Notifications, Follow, Messages, Calls, Grok, History, Premium, Profile, Post. Unchecked buttons disappear from the rail. |
 
 The rail is the extension's own DOM in both modes. X's header stays in the page as a spacer of the same width so the feed starts exactly where the rail ends. That avoids X's own sidebar entirely, which is why nothing shifts when buttons are removed.
@@ -49,7 +49,7 @@ html.cx-on.cx-expanded {
 }
 ```
 
-`--cx-rail` sizes the rail itself. `--cx-spacer` is how much room X's own layout reserves for it, and the script sets both at runtime: in Compact the spacer drops to 88px and an expanded rail widens over the centred feed's margin instead of pushing the feed aside.
+`--cx-rail` sizes the rail itself. `--cx-spacer` is how much room X's own layout reserves for it, and the script sets both at runtime: in Compact the spacer drops to 88px and an expanded rail widens over the centred feed's margin instead of pushing the feed aside. That overlay is capped at `OVERLAY_MAX` (420px) in `src/clean.js`, so on a window wider than about 1755px the rail stops growing and a gap opens between it and the feed.
 
 The rail's contents are built in `ensureRail()` in `src/clean.js` if you want to add or drop icons. Icon path data lives in `src/icons.js` and was copied from X's own markup, so the glyphs match exactly.
 
@@ -71,7 +71,7 @@ npm install
 npm test
 ```
 
-`test/run.mjs` loads the extension into Playwright's Chromium and drives the popup against two fixtures: one with the right panel nested inside `main`, one with it beside `main`, which are the two shapes X has shipped. It covers every rail and panel combination at 1440px, feed widths and overflow, button toggling, the Compact overlay, stacking under a page overlay, dialogs, post-internal widths, and that disabling restores X untouched.
+`test/run.mjs` loads the extension into Playwright's Chromium and drives the popup against `test/fixture.html` in the two shapes X has shipped: the right panel nested inside `main`, and beside it, which the runner produces by moving the panel. It covers every rail and panel combination, feed widths and overflow, the Compact cap with and without the panel, a window below the 700px breakpoint, button toggling, the Compact overlay, stacking under a page overlay, dialogs, post-internal widths, an unrelated fixed widget in a corner, the account line, the switch label, that nothing is written to page storage, and that disabling restores X untouched.
 
 ## Notes
 

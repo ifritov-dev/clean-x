@@ -1,4 +1,4 @@
-const { DEFAULTS, merge, fromLegacy } = window.CXSettings;
+const { load } = window.CXSettings;
 
 const switchEl = document.getElementById('enabled');
 const radios = [...document.querySelectorAll('input[type="radio"]')];
@@ -21,10 +21,8 @@ function save(settings) {
   });
 }
 
-chrome.storage.local.get({ settings: null, enabled: true, feedMax: 0 }, (state) => {
-  const current = state.settings ? merge(DEFAULTS, state.settings) : fromLegacy(state);
+load((current) => {
   hydrate(current);
-  if (!state.settings) save(current);
 
   switchEl.addEventListener('change', () => {
     current.enabled = switchEl.checked;

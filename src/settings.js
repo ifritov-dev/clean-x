@@ -36,5 +36,18 @@ var CXSettings = (() => {
     });
   }
 
-  return { DEFAULTS, merge, fromLegacy };
+  function load(callback) {
+    chrome.storage.local.get({ settings: null, enabled: null, feedMax: null }, (state) => {
+      if (state.settings) {
+        if (state.enabled !== null || state.feedMax !== null) chrome.storage.local.remove(['enabled', 'feedMax']);
+        callback(merge(DEFAULTS, state.settings));
+        return;
+      }
+      const next = fromLegacy(state);
+      chrome.storage.local.set({ settings: next }, () => chrome.storage.local.remove(['enabled', 'feedMax']));
+      callback(next);
+    });
+  }
+
+  return { DEFAULTS, merge, fromLegacy, load };
 })();

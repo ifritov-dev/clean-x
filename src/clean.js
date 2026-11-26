@@ -4,7 +4,7 @@
   if (!S || !ICONS) return;
 
   const VIEWBOX = window.ICON_VIEWBOX || {};
-  const { DEFAULTS, merge, fromLegacy } = S;
+  const { DEFAULTS, merge } = S;
 
   const BREAKPOINT = 700;
   const RAIL_COLLAPSED = 88;
@@ -119,7 +119,7 @@
     const name = document.createElement('b');
     name.textContent = acct.name || 'Account';
     const handle = document.createElement('i');
-    handle.textContent = acct.handle;
+    handle.textContent = acct.handle.replace(/^\/+/, '@');
     block.append(name, handle);
     avatar.appendChild(block);
     nodes.push(avatar);
@@ -171,19 +171,6 @@
       if (el.closest('article') || el.closest('nav')) continue;
       hide(el);
     }
-
-    for (const dy of [45, 105]) {
-      let el = document.elementFromPoint(window.innerWidth - 45, window.innerHeight - dy);
-      while (el && el !== document.body) {
-        const rect = el.getBoundingClientRect();
-        const fixed = getComputedStyle(el).position === 'fixed';
-        if (fixed && rect.width >= 30 && rect.width <= 140 && rect.height <= 260 && el.querySelector('svg')) {
-          hide(el);
-          break;
-        }
-        el = el.parentElement;
-      }
-    }
   }
 
   /* Reserves space for the rail inside X's own layout and sizes our rail to
@@ -218,6 +205,11 @@
   function alignFeed() {
     const main = $('main[role="main"]');
     if (!main) return;
+    if (window.innerWidth < BREAKPOINT) {
+      main.style.removeProperty('margin-left');
+      layoutKey = '';
+      return;
+    }
     const spacer = parseInt(getComputedStyle(html).getPropertyValue('--cx-spacer'), 10) || 0;
     const key = `${window.innerWidth}|${spacer}`;
     if (key === layoutKey) return;
@@ -391,13 +383,7 @@
       if (area !== 'local' || !changes.settings) return;
       setSettings(changes.settings.newValue || {}, false);
     });
-    chrome.storage.local.get({ settings: null, enabled: true, feedMax: 0 }, (state) => {
-      if (state.settings) {
-        setSettings(state.settings, false);
-        return;
-      }
-      setSettings(fromLegacy(state), true);
-    });
+    S.load((next) => setSettings(next, false));
   } catch {
     /* extension context gone */
   }

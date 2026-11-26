@@ -78,6 +78,7 @@ html.cx-on .cx-rail a:focus-visible {
 html.cx-on:has([role="dialog"], [role="menu"]) .cx-rail {
   opacity: 0;
   pointer-events: none;
+  visibility: hidden;
 }
 
 html.cx-on .cx-rail svg {
@@ -229,6 +230,7 @@ html.cx-no-panel [data-testid="sidebarColumn"] * {
 
 /* --- feed ------------------------------------------------------------- */
 html.cx-on main[role="main"] {
+  min-width: 0 !important;
   max-width: none !important;
   width: auto !important;
   flex-grow: 1 !important;
@@ -252,7 +254,6 @@ html.cx-on [data-testid="primaryColumn"] {
 
 /* with the panel visible the feed yields space, the panel keeps its width */
 html.cx-with-panel [data-testid="primaryColumn"] {
-  max-width: none !important;
   flex: 1 1 0 !important;
 }
 

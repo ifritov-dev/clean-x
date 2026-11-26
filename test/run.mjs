@@ -8,7 +8,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VW = 1440;
 const PANEL_WIDTH = 350;
-const FIXTURES = ['fixture.html', 'fixture-panel-outside.html'];
+const URL = 'https://x.com/fixture.html';
+const SHAPES = [
+  { name: 'panel in main', move: false },
+  { name: 'panel beside main', move: true },
+];
 
 function extensionId(root) {
   const hash = createHash('sha256').update(root).digest('hex').slice(0, 32);
@@ -39,6 +43,10 @@ const page = await ctx.newPage();
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(String(e)));
 
+await ctx.route(URL, (route) =>
+  route.fulfill({ status: 200, contentType: 'text/html', body: fs.readFileSync(path.join(ROOT, 'test', 'fixture.html'), 'utf8') })
+);
+
 const measure = () =>
   page.evaluate(() => {
     const rect = (selector) => {
@@ -58,12 +66,19 @@ const measure = () =>
       items: [...document.querySelectorAll('.cx-rail .cx-item')].map((a) => a.getAttribute('href')),
       labelDisplay: span ? getComputedStyle(span).display : null,
       overflow: document.documentElement.scrollWidth - window.innerWidth,
+      mainMargin: document.querySelector('main[role="main"]').style.marginLeft,
       classes: document.documentElement.className,
     };
   });
 
-const open = async (fixture) => {
-  await page.goto(`https://x.com/${fixture}`);
+const open = async (shape = SHAPES[0]) => {
+  await page.goto(URL);
+  if (shape.move) {
+    await page.evaluate(() => {
+      const main = document.querySelector('main[role="main"]');
+      main.parentElement.appendChild(document.querySelector('.sidebar-wrap'));
+    });
+  }
   await page.waitForTimeout(600);
 };
 const setRadio = async (id) => {
@@ -76,11 +91,12 @@ const setCheck = async (key, on) => {
   else await popup.uncheck(selector);
   await page.waitForTimeout(450);
 };
+const setView = async (v) => {
+  await page.setViewportSize({ width: v, height: 900 });
+  await page.waitForTimeout(300);
+};
 
-for (const fixture of FIXTURES) {
-  const html = fs.readFileSync(path.join(ROOT, 'test', fixture), 'utf8');
-  await ctx.route(`https://x.com/${fixture}`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: html }));
-
+for (const shape of SHAPES) {
   for (const [rail, panel, spacer, panelShown] of [
     ['collapsed', 'hide', 88, false],
     ['collapsed', 'show', 88, true],
@@ -90,24 +106,21 @@ for (const fixture of FIXTURES) {
     await popup.click(`label[for="rail-${rail}"]`);
     await popup.click(`label[for="right-${panel}"]`);
     await popup.click('label[for="w-full"]');
-    await open(fixture);
+    await open(shape);
     const m = await measure();
     const expected = VW - spacer - (panelShown ? PANEL_WIDTH : 0);
     check(
-      `${fixture} ${rail}/${panel}: feed ${expected}px, no overflow`,
+      `${shape.name} ${rail}/${panel}: feed ${expected}px, no overflow`,
       Math.abs(m.feed.width - expected) <= 2 && m.overflow === 0 && m.panel.shown === panelShown,
       `feed=${m.feed.width} spacer=${m.spacer}`
     );
   }
 }
 
-await page.goto(`https://x.com/${FIXTURES[0]}`);
-await page.waitForTimeout(600);
-
 await popup.click('label[for="rail-collapsed"]');
 await popup.click('label[for="right-hide"]');
 await popup.click('label[for="w-full"]');
-await open(FIXTURES[0]);
+await open();
 const base = await measure();
 
 check('default rail is 88px with home, search and profile', base.rail.width === 88 && JSON.stringify(base.items) === JSON.stringify(['/home', '/explore', '/daniel']));
@@ -129,6 +142,8 @@ await setCheck('notifications', false);
 await setRadio('rail-expanded');
 const expanded = await measure();
 check('expanded shows labels and a 275px rail', expanded.rail.width === 275 && expanded.labelDisplay !== 'none');
+const handleText = await page.textContent('.cx-rail .cx-acct i');
+check('expanded account line reads @handle', handleText === '@daniel', handleText);
 
 await setRadio('w-compact');
 const expandedCompact = await measure();
@@ -141,7 +156,45 @@ check(
 await setRadio('rail-collapsed');
 const compact = await measure();
 check('collapsed compact keeps an 88px rail', compact.rail.width === 88 && compact.feed.width === 1000);
-await setRadio('w-full');
+
+await setRadio('right-show');
+const compactPanel = await measure();
+check('compact still caps the feed with the panel shown', compactPanel.feed.width === 1000 && compactPanel.overflow === 0, `feed=${compactPanel.feed.width}`);
+
+await setView(1000);
+await open();
+const narrowPanel = await measure();
+check(
+  'panel shown on a narrow window does not overflow',
+  narrowPanel.overflow === 0 && narrowPanel.panel.width === PANEL_WIDTH,
+  `overflow=${narrowPanel.overflow} feed=${narrowPanel.feed.width}`
+);
+
+await setView(600);
+await open();
+const tiny = await measure();
+const tinyNatural = await page.evaluate(() => Math.round(document.querySelector('main[role="main"]').getBoundingClientRect().left));
+check(
+  'below the breakpoint the feed is not repositioned',
+  tiny.mainMargin === '' && tinyNatural === 275 && tiny.rail.shown === false,
+  `margin=${tiny.mainMargin || 'none'} left=${tinyNatural}`
+);
+
+await setView(VW);
+await popup.click('label[for="right-hide"]');
+await popup.click('label[for="w-full"]');
+await open();
+
+const widget = await page.evaluate(async () => {
+  const el = document.createElement('div');
+  el.id = 'third-party-widget';
+  el.style.cssText = 'position:fixed;right:20px;bottom:20px;width:120px;height:60px;background:#fff;z-index:999';
+  el.innerHTML = '<svg width="16" height="16"><circle cx="8" cy="8" r="6"/></svg><span>Cookies</span>';
+  document.body.appendChild(el);
+  await new Promise((r) => setTimeout(r, 500));
+  return getComputedStyle(el).display;
+});
+check('a fixed widget in the corner is left alone', widget !== 'none', `display=${widget}`);
 
 const scrim = await page.evaluate(() => {
   const layers = document.getElementById('layers');
@@ -155,16 +208,20 @@ const scrim = await page.evaluate(() => {
   return { overRail: hit ? hit.id || hit.tagName : null, railZ: getComputedStyle(document.querySelector('.cx-rail')).zIndex };
 });
 check('rail sits behind page overlays', scrim.overRail === 'audit-scrim', `hit=${scrim.overRail} z=${scrim.railZ}`);
-check('rail hides while a dialog is open', await page.evaluate(async () => {
-  const dialog = document.createElement('div');
-  dialog.setAttribute('role', 'dialog');
-  document.body.appendChild(dialog);
-  await new Promise((r) => setTimeout(r, 50));
-  const opacity = getComputedStyle(document.querySelector('.cx-rail')).opacity;
-  dialog.remove();
-  document.getElementById('audit-scrim')?.remove();
-  return opacity === '0';
-}));
+check(
+  'rail hides while a dialog is open',
+  await page.evaluate(async () => {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.appendChild(dialog);
+    await new Promise((r) => setTimeout(r, 50));
+    const rail = getComputedStyle(document.querySelector('.cx-rail'));
+    const hidden = rail.opacity === '0' && rail.visibility === 'hidden';
+    dialog.remove();
+    document.getElementById('audit-scrim')?.remove();
+    return hidden;
+  })
+);
 
 const widen = await page.evaluate(async () => {
   const body = document.querySelector('.tw-body');
@@ -181,6 +238,8 @@ const widen = await page.evaluate(async () => {
 });
 check('posts keep their own block widths', widen.cardWidth === 600 && widen.cardWidened === false, `card=${widen.cardWidth}`);
 check('timeline wrapper still fills the feed', widen.timelineWidth > widen.feedWidth * 0.9, `timeline=${widen.timelineWidth} feed=${widen.feedWidth}`);
+
+check('page storage is never written', await page.evaluate(() => localStorage.length === 0));
 
 await popup.uncheck('#enabled');
 await page.waitForTimeout(500);
@@ -206,6 +265,11 @@ const popupSize = await popup.evaluate(() => ({
   height: Math.round(document.body.getBoundingClientRect().height),
 }));
 check('popup fits under 600px', popupSize.height <= 600 && popupSize.width === 320, JSON.stringify(popupSize));
+const switchLabel = await popup.evaluate(() => {
+  const el = document.getElementById('enabled');
+  return { labels: el.labels.length, text: el.labels[0]?.textContent.trim() };
+});
+check('the Enabled switch has a label', switchLabel.labels === 1 && switchLabel.text === 'Enabled', JSON.stringify(switchLabel));
 check('no page errors', pageErrors.length === 0, pageErrors.join('; '));
 
 const failed = results.filter((r) => !r.ok).length;
