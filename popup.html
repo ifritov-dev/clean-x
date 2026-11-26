@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #0f1419;
+        --muted: #536471;
+        --line: #eff3f4;
+        --surface: #f7f9f9;
+        --accent: #1d9bf0;
+        --track: #cfd9de;
+        --knob: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --fg: #e7e9ea;
+          --muted: #71767b;
+          --line: #2f3336;
+          --surface: #16181c;
+          --track: #536471;
+          --knob: #ffffff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 14px 16px 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .head svg {
+        width: 22px;
+        height: 22px;
+        fill: var(--fg);
+        flex: 0 0 auto;
+      }
+      .head h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: -0.2px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 0;
+      }
+      .row + .row {
+        border-top: 1px solid var(--line);
+      }
+      .row span.name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .stack {
+        align-items: center;
+      }
+
+      /* switch */
+      .switch {
+        appearance: none;
+        position: relative;
+        width: 42px;
+        height: 24px;
+        margin: 0;
+        border-radius: 9999px;
+        background: var(--track);
+        cursor: pointer;
+        transition: background 0.15s ease;
+        flex: 0 0 auto;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--knob);
+        transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .switch:checked {
+        background: var(--accent);
+      }
+      .switch:checked::after {
+        transform: translateX(18px);
+      }
+
+      /* segmented control */
+      .seg {
+        display: flex;
+        padding: 3px;
+        border-radius: 9999px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+      .seg input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .seg label {
+        padding: 6px 14px;
+        border-radius: 9999px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--muted);
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+        user-select: none;
+      }
+      .seg label:hover {
+        background: color-mix(in srgb, var(--fg) 8%, transparent);
+      }
+      .seg input:checked + label {
+        background: var(--accent);
+        color: #ffffff;
+      }
+      .seg input:focus-visible + label,
+      .switch:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21.742 21.75l-7.563-11.179 7.056-8.321h-2.456l-5.691 6.714-4.54-6.714H2.359l7.29 10.776L2.25 21.75h2.456l6.035-7.118 4.818 7.118h6.191-.008zM7.739 3.818L18.81 20.182h-2.447L5.29 3.818h2.447z" />
+      </svg>
+      <h1>Clean X</h1>
+    </div>
+
+    <div class="row">
+      <span class="name">Enabled</span>
+      <input class="switch" id="enabled" type="checkbox" checked />
+    </div>
+
+    <div class="row stack">
+      <span class="name">Feed width</span>
+      <div class="seg">
+        <input type="radio" name="feedMax" id="w-full" value="0" checked />
+        <label for="w-full">Full</label>
+        <input type="radio" name="feedMax" id="w-compact" value="1000" />
+        <label for="w-compact">Compact</label>
+      </div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

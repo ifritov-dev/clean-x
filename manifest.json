@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Clean X",
+  "version": "1.0.0",
+  "description": "Icon-only left rail, no right panel, and a full-width feed on x.com.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.x.com/*",
+    "https://*.twitter.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.x.com/*",
+        "https://*.twitter.com/*"
+      ],
+      "css": [
+        "src/clean.css"
+      ],
+      "js": [
+        "src/icons.js",
+        "src/clean.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Clean X",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
