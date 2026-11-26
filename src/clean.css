@@ -142,9 +142,12 @@ html.cx-on.cx-expanded .cx-rail .cx-logo {
 
 html.cx-on.cx-expanded .cx-rail .cx-post {
   width: 100%;
+  min-width: 0;
   height: 50px;
   margin: 10px 0 4px;
   gap: 0;
+  align-self: stretch;
+  justify-content: center;
 }
 
 html.cx-on.cx-expanded .cx-rail .cx-post span {
@@ -222,6 +225,8 @@ html.cx-no-panel [data-testid="sidebarColumn"] * {
 /* --- feed ------------------------------------------------------------- */
 html.cx-on main[role="main"] {
   max-width: none !important;
+  width: auto !important;
+  flex-grow: 1 !important;
   justify-content: flex-start !important;
 }
 
@@ -229,6 +234,7 @@ html.cx-on main[role="main"] > div,
 html.cx-on main[role="main"] > div > div,
 html.cx-on main[role="main"] > div > div > div {
   max-width: none !important;
+  width: 100% !important;
   justify-content: flex-start !important;
 }
 
@@ -239,9 +245,15 @@ html.cx-on [data-testid="primaryColumn"] {
   max-width: var(--cx-feed-max) !important;
 }
 
-/* the width cap only applies when the right panel is out of the way */
+/* with the panel visible the feed yields space, the panel keeps its width */
 html.cx-with-panel [data-testid="primaryColumn"] {
   max-width: none !important;
+  flex: 1 1 0 !important;
+}
+
+html.cx-with-panel [data-testid="sidebarColumn"],
+html.cx-with-panel [data-testid="sidebarColumn"] > div {
+  flex-shrink: 0 !important;
 }
 
 /* capped feed with no right panel: centre the column in the space left */
