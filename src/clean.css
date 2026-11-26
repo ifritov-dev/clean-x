@@ -91,8 +91,6 @@ html.cx-on .cx-rail .cx-logo svg {
 
 html.cx-on .cx-rail .cx-post {
   margin-top: 10px;
-  background: rgb(239, 243, 244);
-  color: rgb(15, 20, 25);
 }
 
 html.cx-on .cx-rail .cx-post svg {
@@ -141,18 +139,8 @@ html.cx-on.cx-expanded .cx-rail .cx-logo {
 }
 
 html.cx-on.cx-expanded .cx-rail .cx-post {
-  width: 100%;
-  min-width: 0;
-  height: 50px;
-  margin: 10px 0 4px;
-  gap: 0;
-  align-self: stretch;
-  justify-content: center;
-}
-
-html.cx-on.cx-expanded .cx-rail .cx-post span {
-  font-size: 17px !important;
-  font-weight: 700 !important;
+  margin: 10px 0 0;
+  gap: 16px;
 }
 
 html.cx-on.cx-expanded .cx-rail .cx-avatar {
