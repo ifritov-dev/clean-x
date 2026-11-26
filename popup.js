@@ -1,35 +1,14 @@
-const DEFAULTS = {
-  enabled: true,
-  rail: 'collapsed',
-  rightPanel: 'hide',
-  feedWidth: 0,
-  nav: {
-    home: true,
-    explore: true,
-    notifications: false,
-    follow: false,
-    messages: false,
-    calls: false,
-    grok: false,
-    history: false,
-    premium: false,
-    post: true,
-    profile: true,
-  },
-};
+const { DEFAULTS, merge, fromLegacy } = window.CXSettings;
 
 const switchEl = document.getElementById('enabled');
 const radios = [...document.querySelectorAll('input[type="radio"]')];
 const checks = [...document.querySelectorAll('input[data-nav]')];
 
-function merge(base, patch) {
-  return { ...base, ...patch, nav: { ...base.nav, ...(patch.nav || {}) } };
-}
-
 function hydrate(settings) {
   switchEl.checked = settings.enabled;
   for (const radio of radios) {
-    radio.checked = String(settings[radio.name]) === radio.value;
+    const value = radio.name === 'feedWidth' ? Number(radio.value) : radio.value;
+    radio.checked = settings[radio.name] === value;
   }
   for (const check of checks) {
     check.checked = !!settings.nav[check.dataset.nav];
@@ -37,15 +16,13 @@ function hydrate(settings) {
 }
 
 function save(settings) {
-  chrome.storage.local.set({ settings });
+  chrome.storage.local.set({ settings }, () => {
+    if (chrome.runtime.lastError) console.warn('Clean X: settings not saved', chrome.runtime.lastError.message);
+  });
 }
 
 chrome.storage.local.get({ settings: null, enabled: true, feedMax: 0 }, (state) => {
-  const settings = state.settings
-    ? merge(DEFAULTS, state.settings)
-    : merge(DEFAULTS, { enabled: state.enabled, feedWidth: Number(state.feedMax) || 0 });
-
-  const current = settings;
+  const current = state.settings ? merge(DEFAULTS, state.settings) : fromLegacy(state);
   hydrate(current);
   if (!state.settings) save(current);
 

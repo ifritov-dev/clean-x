@@ -1,23 +1,17 @@
 (() => {
-  const DEFAULTS = {
-    enabled: true,
-    rail: 'collapsed',
-    rightPanel: 'hide',
-    feedWidth: 0,
-    nav: {
-      home: true,
-      explore: true,
-      notifications: false,
-      follow: false,
-      messages: false,
-      calls: false,
-      grok: false,
-      history: false,
-      premium: false,
-      profile: true,
-      post: true,
-    },
-  };
+  const S = window.CXSettings;
+  const ICONS = window.ICONS;
+  if (!S || !ICONS) return;
+
+  const VIEWBOX = window.ICON_VIEWBOX || {};
+  const { DEFAULTS, merge, fromLegacy } = S;
+
+  const BREAKPOINT = 700;
+  const RAIL_COLLAPSED = 88;
+  const RAIL_EXPANDED = 275;
+  const OVERLAY_MAX = 420;
+  const CAP_MIN = 480;
+  const SETTLE = 150;
 
   const ITEMS = [
     { key: 'home', href: '/home', label: 'Home', icon: 'home' },
@@ -32,42 +26,15 @@
     { key: 'profile', href: null, label: 'Profile', icon: 'profile' },
   ];
 
-  const PROFILE_ICON =
-    'M5.651 19h12.698c-.337-1.8-1.023-3.21-1.945-4.19C15.318 13.65 13.838 13 12 13s-3.317.65-4.404 1.81c-.922.98-1.608 2.39-1.945 4.19zm.486-5.56C7.627 11.85 9.648 11 12 11s4.373.85 5.863 2.44c1.477 1.58 2.366 3.8 2.632 6.46l.11 1.1H3.395l.11-1.1c.266-2.66 1.155-4.88 2.632-6.46zM12 4c-1.105 0-2 .9-2 2s.895 2 2 2 2-.9 2-2-.895-2-2-2zM8 6c0-2.21 1.791-4 4-4s4 1.79 4 4-1.791 4-4 4-4-1.79-4-4z';
-
-  const VIEWBOX = { grok: '0 0 33 32' };
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const html = document.documentElement;
-  let settings = loadSettings();
+  let settings = merge(DEFAULTS, {});
   let columnObserver = null;
+  let layoutKey = '';
+  let settleTimer = null;
+  let started = false;
 
-  function merge(base, patch) {
-    return {
-      ...base,
-      ...patch,
-      nav: { ...base.nav, ...(patch && patch.nav ? patch.nav : {}) },
-    };
-  }
-
-  function loadSettings() {
-    try {
-      const raw = localStorage.getItem('cx:settings');
-      if (raw) return merge(DEFAULTS, JSON.parse(raw));
-      return merge(DEFAULTS, {
-        enabled: localStorage.getItem('cx:on') !== '0',
-        feedWidth: Number(localStorage.getItem('cx:max')) || 0,
-      });
-    } catch {
-      return merge(DEFAULTS, {});
-    }
-  }
-
-  function saveSettings() {
-    try {
-      localStorage.setItem('cx:settings', JSON.stringify(settings));
-    } catch {
-      /* storage blocked */
-    }
-  }
+  const $ = (selector) => document.querySelector(selector);
 
   function hide(el) {
     if (el) el.classList.add('cx-hide');
@@ -77,158 +44,216 @@
     for (const el of document.querySelectorAll('.' + cls)) el.classList.remove(cls);
   }
 
-  function svg(name) {
-    const data = name === 'profile' ? PROFILE_ICON : ICONS[name];
-    const paths = Array.isArray(data) ? data : [data];
-    const box = VIEWBOX[name] || '0 0 24 24';
-    return `<svg viewBox="${box}" aria-hidden="true">${paths.map((d) => `<path d="${d}"></path>`).join('')}</svg>`;
+  function makeIcon(name) {
+    const data = ICONS[name];
+    if (!data) return null;
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', VIEWBOX[name] || '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const d of Array.isArray(data) ? data : [data]) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    }
+    return svg;
   }
 
-  function profileHref() {
-    const link = document.querySelector('[data-testid="AppTabBar_Profile_Link"]');
-    return (link && link.getAttribute('href')) || '/';
+  function makeEntry(className, href, label, iconName, text) {
+    const a = document.createElement('a');
+    a.className = className;
+    a.href = href;
+    a.setAttribute('aria-label', label);
+    a.title = label;
+    const icon = makeIcon(iconName);
+    if (icon) a.appendChild(icon);
+    if (text) {
+      const span = document.createElement('span');
+      span.textContent = text;
+      a.appendChild(span);
+    }
+    return a;
   }
 
   function account() {
-    const switcher = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+    const switcher = $('[data-testid="SideNav_AccountSwitcher_Button"]');
     const img = switcher && switcher.querySelector('img');
-    const src = img ? img.currentSrc || img.src || '' : '';
-    const name = (img && img.getAttribute('alt')) || '';
-    const handle = profileHref();
-    return { src, name, handle };
+    const profile = $('[data-testid="AppTabBar_Profile_Link"]');
+    return {
+      src: img ? img.currentSrc || img.src || '' : '',
+      name: (img && img.getAttribute('alt')) || '',
+      handle: (profile && profile.getAttribute('href')) || '/',
+    };
   }
 
   function ensureRail() {
     const acct = account();
     const items = ITEMS.filter((item) => settings.nav[item.key]);
-    const sig = JSON.stringify([items.map((i) => i.key), acct, settings.nav.post, settings.rail]);
+    const signature = JSON.stringify([items.map((i) => i.key), acct, settings.nav.post]);
 
-    let rail = document.querySelector('.cx-rail');
+    let rail = $('.cx-rail');
     if (!rail) {
       rail = document.createElement('nav');
       rail.className = 'cx-rail';
       rail.setAttribute('aria-label', 'Primary');
       document.body.appendChild(rail);
+      rail.dataset.signature = '';
     }
-    if (rail.dataset.sig === sig) return;
-    rail.dataset.sig = sig;
+    if (rail.dataset.signature === signature) return;
+    rail.dataset.signature = signature;
 
-    const parts = [`<a class="cx-logo" href="/home" aria-label="X">${svg('logo')}</a>`];
+    const nodes = [makeEntry('cx-logo', '/home', 'X', 'logo')];
     for (const item of items) {
-      const href = item.key === 'profile' ? acct.handle : item.href;
-      parts.push(
-        `<a class="cx-item" href="${href}" aria-label="${item.label}">${svg(item.icon)}<span>${item.label}</span></a>`
-      );
+      nodes.push(makeEntry('cx-item', item.key === 'profile' ? acct.handle : item.href, item.label, item.icon, item.label));
     }
-    if (settings.nav.post) {
-      parts.push(`<a class="cx-post" href="/compose/post" aria-label="Post">${svg('post')}<span>Post</span></a>`);
+    if (settings.nav.post) nodes.push(makeEntry('cx-post', '/compose/post', 'Post', 'post', 'Post'));
+
+    const avatar = makeEntry('cx-avatar', acct.handle, 'Account', null, null);
+    if (acct.src) {
+      const img = document.createElement('img');
+      img.src = acct.src;
+      img.alt = '';
+      avatar.appendChild(img);
     }
-    parts.push(
-      `<a class="cx-avatar" href="${acct.handle}" aria-label="Account">` +
-        (acct.src ? `<img src="${acct.src}" alt="">` : '') +
-        `<span class="cx-acct"><b>${acct.name || 'Account'}</b><i>${acct.handle}</i></span>` +
-        `</a>`
-    );
-    rail.innerHTML = parts.join('');
+    const block = document.createElement('span');
+    block.className = 'cx-acct';
+    const name = document.createElement('b');
+    name.textContent = acct.name || 'Account';
+    const handle = document.createElement('i');
+    handle.textContent = acct.handle;
+    block.append(name, handle);
+    avatar.appendChild(block);
+    nodes.push(avatar);
+
+    rail.replaceChildren(...nodes);
   }
 
-  function hideRightPanel() {
-    const column = document.querySelector('[data-testid="primaryColumn"]');
+  /* Removes the right panel: the panel node, its direct wrapper, and the
+     siblings of the feed inside the app row. Never walks further up. */
+  function hidePanel() {
+    const column = $('[data-testid="primaryColumn"]');
     if (!column) return;
+
+    const main = column.closest('main[role="main"]') || column.closest('main');
 
     for (const panel of document.querySelectorAll('[data-testid="sidebarColumn"]')) {
       panel.classList.add('cx-gone');
-      let up = panel.parentElement;
-      while (up && up !== document.body && !up.contains(column)) {
-        up.classList.add('cx-gone');
-        up = up.parentElement;
+      const wrapper = panel.parentElement;
+      if (wrapper && wrapper !== main && !wrapper.contains(column) && !wrapper.contains(main)) {
+        wrapper.classList.add('cx-gone');
       }
     }
 
-    const main = column.closest('main[role="main"]') || column.closest('main');
     if (!main) return;
 
     let node = column;
     while (node && node !== main) {
       const parent = node.parentElement;
-      if (!parent || parent === main.parentElement) break;
+      if (!parent) break;
       for (const sibling of parent.children) {
         if (sibling !== node) sibling.classList.add('cx-gone');
       }
       node = parent;
     }
 
-    node = main;
-    while (node && node.parentElement && node.parentElement !== document.body) {
-      const parent = node.parentElement;
-      for (const sibling of parent.children) {
-        if (sibling === node) continue;
-        if (sibling.matches('header[role="banner"], script, style, template')) continue;
-        if (sibling.contains(main)) continue;
-        if (sibling.id === 'layers' || sibling.querySelector('[role="dialog"], [role="menu"]')) continue;
-        sibling.classList.add('cx-gone');
-      }
-      node = parent;
+    const row = main.parentElement;
+    if (!row || row === document.body) return;
+    for (const sibling of row.children) {
+      if (sibling === main) continue;
+      if (sibling.matches('header[role="banner"], script, style, template, #layers')) continue;
+      if (sibling.contains(main) || sibling.contains(column)) continue;
+      if (sibling.querySelector('[role="dialog"]')) continue;
+      sibling.classList.add('cx-gone');
     }
   }
 
-  function hideFloat() {
+  function hideFloating() {
     for (const el of document.querySelectorAll('[aria-label="Grok"], [aria-label="Messages"], [aria-label="Chat"], [data-testid="GrokDrawer"]')) {
       if (el.closest('article') || el.closest('nav')) continue;
       hide(el);
     }
 
-    for (const dx of [45, 30, 60]) {
-      for (const dy of [45, 75, 105]) {
-        let el = document.elementFromPoint(window.innerWidth - dx, window.innerHeight - dy);
-        while (el && el !== document.body) {
-          const rect = el.getBoundingClientRect();
-          if (getComputedStyle(el).position === 'fixed' && rect.width >= 30 && rect.width <= 140 && rect.height <= 260) {
-            hide(el);
-            break;
-          }
-          el = el.parentElement;
+    for (const dy of [45, 105]) {
+      let el = document.elementFromPoint(window.innerWidth - 45, window.innerHeight - dy);
+      while (el && el !== document.body) {
+        const rect = el.getBoundingClientRect();
+        const fixed = getComputedStyle(el).position === 'fixed';
+        if (fixed && rect.width >= 30 && rect.width <= 140 && rect.height <= 260 && el.querySelector('svg')) {
+          hide(el);
+          break;
         }
+        el = el.parentElement;
       }
     }
   }
 
-  function syncRailWidth() {
-    const header = document.querySelector('header[role="banner"]');
-    const rail = document.querySelector('.cx-rail');
-    if (!header || !rail || window.innerWidth < 700) return;
+  /* Reserves space for the rail inside X's own layout and sizes our rail to
+     match it. In compact mode an expanded rail overlays the centred feed's
+     margin instead of pushing the feed aside. */
+  function sizeRail() {
+    const rail = $('.cx-rail');
+    const header = $('header[role="banner"]');
+    if (!rail || !header || !document.body) return;
 
-    let width = Math.round(header.getBoundingClientRect().width);
+    const wide = window.innerWidth >= BREAKPOINT;
+    let reserve = wide ? (settings.rail === 'expanded' ? RAIL_EXPANDED : RAIL_COLLAPSED) : 0;
+    let width = reserve;
 
-    if (settings.rail === 'expanded' && settings.feedWidth >= 480 && settings.rightPanel === 'hide') {
-      const column = document.querySelector('[data-testid="primaryColumn"]');
-      if (column) width = Math.max(width, Math.round(column.getBoundingClientRect().left));
+    if (wide && settings.rail === 'expanded' && settings.feedWidth >= CAP_MIN && settings.rightPanel === 'hide') {
+      /* where a centred capped feed starts once only the collapsed rail is
+         reserved, so the overlay never shifts the feed it covers */
+      const feedLeft = Math.round((window.innerWidth + RAIL_COLLAPSED - settings.feedWidth) / 2);
+      reserve = feedLeft <= OVERLAY_MAX ? RAIL_COLLAPSED : OVERLAY_MAX;
+      width = Math.max(RAIL_COLLAPSED, Math.min(OVERLAY_MAX, feedLeft));
     }
 
-    width = Math.min(340, Math.max(88, width));
-    if (rail.dataset.width === String(width)) return;
-    rail.dataset.width = String(width);
-    rail.style.setProperty('width', `${width}px`, 'important');
+    html.style.setProperty('--cx-spacer', `${reserve}px`);
+    if (rail.dataset.width !== String(width)) {
+      rail.dataset.width = String(width);
+      rail.style.setProperty('width', `${width}px`, 'important');
+    }
   }
 
-  let offsetKey = '';
-  function offsetFeed() {
-    const main = document.querySelector('main[role="main"]');
+  /* X lays its shell out with its own centring; correct the feed's start once
+     per viewport/spacer change rather than on every pass. */
+  function alignFeed() {
+    const main = $('main[role="main"]');
     if (!main) return;
-    const header = document.querySelector('header[role="banner"]');
-    const want = window.innerWidth >= 700 && header ? Math.round(header.getBoundingClientRect().width) : 0;
-    const key = `${window.innerWidth}|${want}`;
-    if (key === offsetKey) return;
-    offsetKey = key;
+    const spacer = parseInt(getComputedStyle(html).getPropertyValue('--cx-spacer'), 10) || 0;
+    const key = `${window.innerWidth}|${spacer}`;
+    if (key === layoutKey) return;
+    layoutKey = key;
 
     main.style.removeProperty('margin-left');
     const left = main.getBoundingClientRect().left;
-    if (Math.abs(left - want) <= 2) return;
-    main.style.setProperty('margin-left', `${want - left}px`, 'important');
+    if (Math.abs(left - spacer) <= 2) return;
+    main.style.setProperty('margin-left', `${spacer - left}px`, 'important');
   }
 
-  function widenChain() {
-    const column = document.querySelector('[data-testid="primaryColumn"]');
+  /* Grows the timeline column's own wrappers. Anything inside a post is left
+     alone so narrow cards and media keep their width. */
+  function expandTimeline() {
+    const column = $('[data-testid="primaryColumn"]');
+    if (!column) return;
+    const full = column.clientWidth;
+    if (!full) return;
+
+    let level = [...column.children];
+    for (let depth = 0; depth < 4 && level.length; depth++) {
+      const next = [];
+      for (const el of level) {
+        if (el.tagName === 'DIV' && !el.closest('article') && !el.closest('[data-testid="cellInnerDiv"]')) {
+          const width = el.getBoundingClientRect().width;
+          if (width >= 300 && width < full - 24) el.classList.add('cx-wide');
+        }
+        next.push(...el.children);
+      }
+      level = next;
+    }
+  }
+
+  /* Wrappers between the feed and the page edge need to fill the width. */
+  function fillAncestors() {
+    const column = $('[data-testid="primaryColumn"]');
     if (!column) return;
     const main = column.closest('main[role="main"]') || column.closest('main');
     if (!main) return;
@@ -241,34 +266,16 @@
     }
   }
 
-  function widenFeed() {
-    const column = document.querySelector('[data-testid="primaryColumn"]');
-    if (!column) return;
-    const full = column.clientWidth;
-    if (!full) return;
-
-    let level = [...column.children];
-    for (let depth = 0; depth < 5 && level.length; depth++) {
-      const next = [];
-      for (const el of level) {
-        if (el.tagName === 'DIV') {
-          const width = el.getBoundingClientRect().width;
-          if (width >= 480 && width < full - 24) el.classList.add('cx-wide');
-        }
-        next.push(...el.children);
-      }
-      level = next;
-    }
-  }
-
   function watchColumn() {
-    if (!window.ResizeObserver || settings.rightPanel !== 'hide') return;
-    const column = document.querySelector('[data-testid="primaryColumn"]');
+    if (!window.ResizeObserver) return;
+    const column = $('[data-testid="primaryColumn"]');
     if (!column) return;
     if (columnObserver && columnObserver.target === column) return;
     if (columnObserver) columnObserver.ro.disconnect();
+
     const ro = new ResizeObserver(() => {
-      if (settings.enabled && settings.rightPanel === 'hide') widenFeed();
+      if (!settings.enabled || settings.rightPanel !== 'hide') return;
+      expandTimeline();
     });
     ro.observe(column);
     columnObserver = { ro, target: column };
@@ -279,30 +286,28 @@
       columnObserver.ro.disconnect();
       columnObserver = null;
     }
-    for (const cls of ['cx-railed', 'cx-collapsed', 'cx-expanded', 'cx-no-panel', 'cx-with-panel', 'cx-capped']) html.classList.remove(cls);
+    for (const cls of ['cx-railed', 'cx-collapsed', 'cx-expanded', 'cx-no-panel', 'cx-with-panel', 'cx-capped']) {
+      html.classList.remove(cls);
+    }
     clear('cx-hide');
     clear('cx-gone');
     clear('cx-wide');
     clear('cx-fill');
-    const rail = document.querySelector('.cx-rail');
+    const rail = $('.cx-rail');
     if (rail) rail.remove();
     html.style.removeProperty('--cx-feed-max');
-    offsetKey = '';
-    const railEl = document.querySelector('.cx-rail');
-    if (railEl) {
-      railEl.style.removeProperty('width');
-      delete railEl.dataset.width;
-    }
-    const main = document.querySelector('main[role="main"]');
+    html.style.removeProperty('--cx-spacer');
+    layoutKey = '';
+    const main = $('main[role="main"]');
     if (main) main.style.removeProperty('margin-left');
   }
 
-  function apply() {
+  function applyClasses() {
     const on = settings.enabled;
     html.classList.toggle('cx-on', on);
     if (!on) {
       teardown();
-      return;
+      return false;
     }
 
     const hidden = settings.rightPanel === 'hide';
@@ -312,56 +317,68 @@
     html.classList.toggle('cx-no-panel', hidden);
     html.classList.toggle('cx-with-panel', !hidden);
 
-    const capped = settings.feedWidth >= 480;
+    const capped = settings.feedWidth >= CAP_MIN;
     html.classList.toggle('cx-capped', capped);
     if (capped) html.style.setProperty('--cx-feed-max', `${settings.feedWidth}px`);
     else html.style.removeProperty('--cx-feed-max');
+    return true;
+  }
 
+  function apply() {
+    if (!applyClasses()) return;
     if (!document.body) return;
 
     ensureRail();
-
-    if (hidden) {
-      hideRightPanel();
+    if (settings.rightPanel === 'hide') {
+      hidePanel();
     } else {
       clear('cx-gone');
       clear('cx-wide');
       clear('cx-fill');
     }
-
-    hideFloat();
-    syncRailWidth();
-    offsetFeed();
+    hideFloating();
+    sizeRail();
+    alignFeed();
     watchColumn();
-    if (hidden) {
-      widenChain();
-      widenFeed();
+    if (settings.rightPanel === 'hide') {
+      fillAncestors();
+      expandTimeline();
     }
   }
 
-  function setSettings(next) {
-    settings = merge(DEFAULTS, next);
-    saveSettings();
-    apply();
-  }
-
-  let queued = false;
   function schedule() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      settleTimer = null;
       apply();
-    });
+    }, SETTLE);
   }
 
   function start() {
+    if (started) return;
+    started = true;
     apply();
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
-    window.addEventListener('resize', schedule);
+
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const target = record.target;
+        if (target instanceof Element && target.closest('.cx-rail')) continue;
+        schedule();
+        return;
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+
+    window.addEventListener('resize', () => {
+      layoutKey = '';
+      schedule();
+    });
   }
 
-  apply();
+  function setSettings(next, persist = true) {
+    settings = merge(DEFAULTS, next);
+    if (persist) chrome.storage.local.set({ settings });
+    apply();
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start, { once: true });
@@ -372,15 +389,14 @@
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local' || !changes.settings) return;
-      setSettings(changes.settings.newValue || {});
+      setSettings(changes.settings.newValue || {}, false);
     });
-    chrome.storage.local.get({ settings: null }, ({ settings: stored }) => {
-      if (stored) {
-        setSettings(stored);
+    chrome.storage.local.get({ settings: null, enabled: true, feedMax: 0 }, (state) => {
+      if (state.settings) {
+        setSettings(state.settings, false);
         return;
       }
-      saveSettings();
-      chrome.storage.local.set({ settings });
+      setSettings(fromLegacy(state), true);
     });
   } catch {
     /* extension context gone */

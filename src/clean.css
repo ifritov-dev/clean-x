@@ -2,11 +2,13 @@
 
 html.cx-on {
   --cx-rail: 88px;
+  --cx-spacer: 88px;
   --cx-feed-max: none;
 }
 
 html.cx-on.cx-expanded {
   --cx-rail: 275px;
+  --cx-spacer: 275px;
 }
 
 html.cx-on .cx-hide,
@@ -34,7 +36,7 @@ html.cx-on .cx-rail {
   top: 0;
   bottom: 0;
   left: 0;
-  z-index: 30;
+  z-index: 0;
   width: var(--cx-rail);
   display: none;
   flex-direction: column;
@@ -67,6 +69,17 @@ html.cx-on .cx-rail a:hover {
   background: rgba(127, 127, 127, 0.16);
 }
 
+html.cx-on .cx-rail a:focus-visible {
+  outline: 2px solid rgb(29, 155, 240);
+  outline-offset: 2px;
+}
+
+/* X's own dialogs and drawers own the screen while they are open */
+html.cx-on:has([role="dialog"], [role="menu"]) .cx-rail {
+  opacity: 0;
+  pointer-events: none;
+}
+
 html.cx-on .cx-rail svg {
   width: 26px;
   height: 26px;
@@ -87,10 +100,6 @@ html.cx-on .cx-rail .cx-logo {
 html.cx-on .cx-rail .cx-logo svg {
   width: 28px;
   height: 28px;
-}
-
-html.cx-on .cx-rail .cx-post {
-  margin-top: 10px;
 }
 
 html.cx-on .cx-rail .cx-post svg {
@@ -138,8 +147,11 @@ html.cx-on.cx-expanded .cx-rail .cx-logo {
   margin: 4px 0 12px 4px;
 }
 
-html.cx-on.cx-expanded .cx-rail .cx-post {
+html.cx-on .cx-rail .cx-post {
   margin: 10px 0 0;
+}
+
+html.cx-on.cx-expanded .cx-rail .cx-post {
   gap: 16px;
 }
 
@@ -191,21 +203,13 @@ html.cx-on.cx-expanded .cx-rail .cx-acct i {
     display: flex;
   }
 
-  /* X's own header stays in the layout only as a spacer behind our rail. */
+  /* X's own header stays in the layout only as a spacer behind our rail.
+     --cx-spacer is set from the script and covers the compact overlay case. */
   html.cx-on.cx-railed header[role="banner"] {
-    width: var(--cx-rail) !important;
-    min-width: var(--cx-rail) !important;
-    max-width: var(--cx-rail) !important;
-    flex-basis: var(--cx-rail) !important;
-  }
-
-  /* compact feed: reserve only the collapsed width so the feed keeps its
-     centring, and let the rail overlay the margin instead of pushing it */
-  html.cx-on.cx-railed.cx-capped.cx-no-panel header[role="banner"] {
-    width: 88px !important;
-    min-width: 88px !important;
-    max-width: 88px !important;
-    flex-basis: 88px !important;
+    width: var(--cx-spacer) !important;
+    min-width: var(--cx-spacer) !important;
+    max-width: var(--cx-spacer) !important;
+    flex-basis: var(--cx-spacer) !important;
   }
 
   /* hide every piece of X's own sidebar, not just its first child */
