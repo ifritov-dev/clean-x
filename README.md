@@ -57,11 +57,12 @@ The rail's contents are built in `ensureRail()` in `src/clean.js` if you want to
 
 X ships hashed CSS class names that change constantly, so nothing here keys off them.
 
+- X's header is kept as an empty spacer and set to `pointer-events: none`, so nothing stacked above the rail can swallow its clicks.
 - The right panel is removed structurally: the `sidebarColumn` node, its direct wrapper, and the siblings of the feed inside the app row. The walk stops there, so page chrome outside that row is never touched.
 - X's `main` is itself a centred flex row, which leaves dead space either side of the feed; it is pinned to `flex-start` and the feed column grows to fill what is free.
 - The timeline is widened by clearing constraints on its own wrappers, within four levels of `primaryColumn`. Anything inside a post is skipped, so quoted cards, polls and media keep their intended width.
 - One layout pass runs 150ms after DOM changes settle, and immediately on a settings change or a resize, so a busy timeline never triggers it per frame.
-- The rail is the extension's own DOM at `z-index: 0`, under X's dialogs and drawers, and it fades out while a dialog is open.
+- The rail is the extension's own DOM at `z-index: 0`, under X's dialogs and drawers. It fades out while a dialog covers a good part of the screen, decided from the dialog's size, never from its presence: a menu X leaves mounted in the DOM does not switch the rail off.
 - Settings live in `chrome.storage.local` only. Nothing is mirrored into the page's `localStorage`, which x.com can read and write.
 
 ## Tests

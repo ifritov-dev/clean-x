@@ -166,6 +166,24 @@
     }
   }
 
+  /* Fades the rail only for a dialog that is really on screen. Anything
+     merely mounted, hidden or small stays out of the way, so a menu X leaves
+     in the DOM cannot switch the rail off. */
+  function fadeForDialog() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let obscured = false;
+    for (const el of document.querySelectorAll('[role="dialog"]')) {
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= vw * 0.4 && rect.height >= vh * 0.4) {
+        obscured = true;
+        break;
+      }
+    }
+    html.classList.toggle('cx-obscured', obscured);
+  }
+
   function hideFloating() {
     for (const el of document.querySelectorAll('[aria-label="Grok"], [aria-label="Messages"], [aria-label="Chat"], [data-testid="GrokDrawer"]')) {
       if (el.closest('article') || el.closest('nav')) continue;
@@ -278,7 +296,7 @@
       columnObserver.ro.disconnect();
       columnObserver = null;
     }
-    for (const cls of ['cx-railed', 'cx-collapsed', 'cx-expanded', 'cx-no-panel', 'cx-with-panel', 'cx-capped']) {
+    for (const cls of ['cx-railed', 'cx-collapsed', 'cx-expanded', 'cx-no-panel', 'cx-with-panel', 'cx-capped', 'cx-obscured']) {
       html.classList.remove(cls);
     }
     clear('cx-hide');
@@ -329,6 +347,7 @@
       clear('cx-fill');
     }
     hideFloating();
+    fadeForDialog();
     sizeRail();
     alignFeed();
     watchColumn();

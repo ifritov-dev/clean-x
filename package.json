@@ -1,6 +1,6 @@
 {
   "name": "clean-x",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Chrome extension that reshapes x.com: icon rail, no right panel, full-width feed.",
   "scripts": {

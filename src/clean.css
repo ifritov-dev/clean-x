@@ -74,8 +74,9 @@ html.cx-on .cx-rail a:focus-visible {
   outline-offset: 2px;
 }
 
-/* X's own dialogs and drawers own the screen while they are open */
-html.cx-on:has([role="dialog"], [role="menu"]) .cx-rail {
+/* X's own dialogs own the screen while they are open. The script decides
+   this from the dialog's size on screen, never from its presence alone. */
+html.cx-on.cx-obscured .cx-rail {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
@@ -207,6 +208,7 @@ html.cx-on.cx-expanded .cx-rail .cx-acct i {
   /* X's own header stays in the layout only as a spacer behind our rail.
      --cx-spacer is set from the script and covers the compact overlay case. */
   html.cx-on.cx-railed header[role="banner"] {
+    pointer-events: none !important;
     width: var(--cx-spacer) !important;
     min-width: var(--cx-spacer) !important;
     max-width: var(--cx-spacer) !important;

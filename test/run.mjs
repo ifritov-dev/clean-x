@@ -96,6 +96,22 @@ const setView = async (v) => {
   await page.waitForTimeout(300);
 };
 
+const railClickable = async () => {
+  const spot = await page.evaluate(() => {
+    const link = document.querySelector('.cx-rail .cx-item');
+    window.__railClicks = 0;
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.__railClicks += 1;
+    }, { once: true });
+    const box = link.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
+  await page.mouse.click(spot.x, spot.y);
+  await page.waitForTimeout(120);
+  return page.evaluate(() => window.__railClicks === 1);
+};
+
 for (const shape of SHAPES) {
   for (const [rail, panel, spacer, panelShown] of [
     ['collapsed', 'hide', 88, false],
@@ -208,17 +224,52 @@ const scrim = await page.evaluate(() => {
   return { overRail: hit ? hit.id || hit.tagName : null, railZ: getComputedStyle(document.querySelector('.cx-rail')).zIndex };
 });
 check('rail sits behind page overlays', scrim.overRail === 'audit-scrim', `hit=${scrim.overRail} z=${scrim.railZ}`);
+await page.evaluate(() => {
+  document.getElementById('audit-scrim')?.remove();
+  const layers = document.getElementById('layers');
+  layers.style.removeProperty('pointer-events');
+  layers.style.removeProperty('z-index');
+});
+check('rail responds to a click', await railClickable());
+check(
+  'a menu or dialog left in the DOM does not switch the rail off',
+  await page.evaluate(async () => {
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    menu.style.display = 'none';
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.style.display = 'none';
+    document.body.append(menu, dialog);
+    await new Promise((r) => setTimeout(r, 400));
+    return true;
+  }) && (await railClickable()) && (await page.evaluate(() => {
+    document.querySelectorAll('[role="menu"], [role="dialog"]').forEach((el) => el.remove());
+    return true;
+  }))
+);
+check(
+  'a page element stacked above the rail does not eat the clicks',
+  await page.evaluate(async () => {
+    const header = document.querySelector('header[role="banner"]');
+    header.style.position = 'relative';
+    header.style.zIndex = '3';
+    header.style.height = '100vh';
+    await new Promise((r) => setTimeout(r, 400));
+    return true;
+  }) && (await railClickable())
+);
 check(
   'rail hides while a dialog is open',
   await page.evaluate(async () => {
     const dialog = document.createElement('div');
     dialog.setAttribute('role', 'dialog');
+    dialog.style.cssText = 'position:fixed;top:0;left:0;width:60vw;height:60vh';
     document.body.appendChild(dialog);
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 400));
     const rail = getComputedStyle(document.querySelector('.cx-rail'));
     const hidden = rail.opacity === '0' && rail.visibility === 'hidden';
     dialog.remove();
-    document.getElementById('audit-scrim')?.remove();
     return hidden;
   })
 );
