@@ -2,6 +2,19 @@
 
 Chrome extension that reshapes x.com: icon-only left rail, no right panel, full-width feed.
 
+## Screenshots
+
+Same feed, same window size.
+
+| x.com as it ships | With Clean X |
+| --- | --- |
+| <img src="docs/before.png" width="460" alt="x.com with its expanded left sidebar and a right panel holding search, Premium, Today's News and trends" /> | <img src="docs/after.png" width="460" alt="The same page with an icon rail, no right panel, and a feed that fills the freed width" /> |
+| Expanded sidebar and a right panel of search, Premium, news and trends. | Icon rail, no right panel, and the feed uses the width that frees up. |
+
+<img src="docs/popup.png" width="292" alt="The Clean X popup: an Enabled switch, Left sidebar Collapsed or Expanded, Right sidebar Hide or Show, Feed width Full or Compact, and the button checkboxes" />
+
+Everything is set from the popup: on or off, rail mode, right panel, feed width, and which buttons the rail carries. It follows your system theme.
+
 ## Install
 
 1. Open `chrome://extensions`
