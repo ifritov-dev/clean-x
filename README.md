@@ -74,7 +74,8 @@ X ships hashed CSS class names that change constantly, so nothing here keys off 
 - The right panel is removed structurally: the `sidebarColumn` node, its direct wrapper, and the siblings of the feed inside the app row. The walk stops there, so page chrome outside that row is never touched.
 - X's `main` is itself a centred flex row, which leaves dead space either side of the feed; it is pinned to `flex-start` and the feed column grows to fill what is free.
 - The timeline is widened by clearing constraints on its own wrappers, within four levels of `primaryColumn`. Anything inside a post is skipped, so quoted cards, polls and media keep their intended width.
-- One layout pass runs 150ms after DOM changes settle, and immediately on a settings change or a resize, so a busy timeline never triggers it per frame.
+- One layout pass runs 150ms after DOM changes settle, and immediately on a settings change, a resize or a route change. A route change passes at once because X restores the scroll position as it renders, and the feed has to already be at its final width by then.
+- The rail keeps your name, handle and avatar when a route stops rendering X's sidebar links, rather than rebuilding itself around an empty account.
 - The rail is the extension's own DOM at `z-index: 0`, under X's dialogs and drawers. It fades out while a dialog covers a good part of the screen, decided from the dialog's size, never from its presence: a menu X leaves mounted in the DOM does not switch the rail off.
 - Settings live in `chrome.storage.local` only. Nothing is mirrored into the page's `localStorage`, which x.com can read and write.
 

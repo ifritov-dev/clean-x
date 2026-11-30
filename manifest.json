@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Clean X",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Icon-only left rail, no right panel, and a full-width feed on x.com.",
   "permissions": [
     "storage"

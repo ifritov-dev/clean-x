@@ -274,6 +274,45 @@ check(
   })
 );
 
+const accountOnPost = await page.evaluate(async () => {
+  document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]')?.remove();
+  document.querySelector('[data-testid="AppTabBar_Profile_Link"]')?.remove();
+  await new Promise((r) => setTimeout(r, 500));
+  return {
+    name: document.querySelector('.cx-rail .cx-acct b')?.textContent,
+    handle: document.querySelector('.cx-rail .cx-acct i')?.textContent,
+    href: [...document.querySelectorAll('.cx-rail .cx-item')].pop()?.getAttribute('href'),
+    avatar: !!document.querySelector('.cx-rail .cx-avatar img'),
+  };
+});
+check(
+  'the rail keeps your account on a page without X sidebar links',
+  accountOnPost.name === 'daniel' && accountOnPost.handle === '@daniel' && accountOnPost.href === '/daniel' && accountOnPost.avatar,
+  JSON.stringify(accountOnPost)
+);
+
+const routePass = await page.evaluate(async () => {
+  const column = document.querySelector('[data-testid="primaryColumn"]');
+  const inner = column.querySelector('.timeline');
+  const clone = inner.cloneNode(true);
+  clone.classList.remove('cx-wide');
+  clone.querySelectorAll('.cx-wide').forEach((el) => el.classList.remove('cx-wide'));
+  clone.style.maxWidth = '600px';
+  history.pushState({}, '', '/someone/status/1');
+  inner.replaceWith(clone);
+  const frame = await new Promise((r) =>
+    requestAnimationFrame(() =>
+      r({
+        wide: clone.classList.contains('cx-wide'),
+        width: Math.round(clone.getBoundingClientRect().width),
+      })
+    )
+  );
+  history.pushState({}, '', '/fixture.html');
+  return frame;
+});
+check('a route change lays the feed out in the same frame', routePass.wide && routePass.width > 1000, JSON.stringify(routePass));
+
 const widen = await page.evaluate(async () => {
   const body = document.querySelector('.tw-body');
   const card = document.createElement('div');

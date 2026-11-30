@@ -33,6 +33,8 @@
   let layoutKey = '';
   let settleTimer = null;
   let started = false;
+  let lastAccount = null;
+  let route = location.pathname;
 
   const $ = (selector) => document.querySelector(selector);
 
@@ -74,15 +76,21 @@
     return a;
   }
 
+  /* X drops its account switcher and profile link on some routes, a post
+     page for one. Keep the last real answer instead of rebuilding the rail
+     around an empty account. */
   function account() {
     const switcher = $('[data-testid="SideNav_AccountSwitcher_Button"]');
     const img = switcher && switcher.querySelector('img');
     const profile = $('[data-testid="AppTabBar_Profile_Link"]');
-    return {
+    const next = {
       src: img ? img.currentSrc || img.src || '' : '',
       name: (img && img.getAttribute('alt')) || '',
       handle: (profile && profile.getAttribute('href')) || '/',
     };
+    if (next.handle === '/' && !next.name) return lastAccount || next;
+    lastAccount = next;
+    return next;
   }
 
   function ensureRail() {
@@ -357,7 +365,18 @@
     }
   }
 
+  /* A route change re-renders the feed at X's own width. Laying out now, in
+     the mutation batch that follows the swap, keeps the feed at its final
+     width in the same frame X restores the scroll position, instead of
+     resizing it underneath X a moment later. */
   function schedule() {
+    if (location.pathname !== route) {
+      route = location.pathname;
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = null;
+      apply();
+      return;
+    }
     if (settleTimer) clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
       settleTimer = null;
